@@ -108,7 +108,7 @@ product with `layers` gets the side-view burger diagram in its dialog.
   angle and light, a hero burger, fries, drinks (the current drink image is a
   soft-focus crop), and ideally cut-out layers for a richer hero.
 - The builder covers one product; the signature burgers still use the option dialog. Mapping them to builder presets is the natural next step.
-- Ingredients are procedural (geometry plus generated textures), not scanned food. They are consistent and configurable, and a modelled or photogrammetry set can replace each component without touching the stack logic.
+- The brioche bun, patty and cheese are Blender-authored assets baked to GLB (`public/models`, pipeline and renders in `docs/designs/2026-12-02-ember-3d-food-assets.md`). The other ingredients and the potato and rustic buns are still procedural and look simpler; each can be replaced by registering a GLB in `src/components/builder/three/GltfIngredient.tsx`.
 - No payments, order tracking or back office. An order exists only as the
   WhatsApp message the customer sends.
 - English only for now. Strings and layout (logical properties, `dir` from

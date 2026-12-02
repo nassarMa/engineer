@@ -1,6 +1,6 @@
 # Ember burger: photoreal food assets for the configurator
 
-- **Status:** In progress (Phase 3 asset proof)
+- **Status:** Cheeseburger assets shipped on the branch; vegetables, bacon, egg and the two other buns still procedural
 - **Date:** 2026-12-02
 - **Scope:** `apps/burger-site`, the `/build` configurator only. No other pages change.
 
@@ -169,4 +169,35 @@ joined into every export, not only the bun top. Fix: bake each object in
 isolation (other meshes hidden from render) and attach seeds only to the bun
 top. A missing model used to break the whole scene; each GLB ingredient now
 sits in an error boundary that falls back to the procedural component.
+
+## Phase 7: browser evidence
+
+Chromium (SwiftShader) against the production build, desktop 1440 by 900 and
+phone 390 by 844. Captured and checked against the stack list and price:
+default assembled (reduced-motion run), added cheese, double patty, removed
+lettuce, exploded, reassembled, mobile finish. The cart line for the built
+burger reads "Double, Extra american cheese, Smoked bacon, No lettuce" at
+$17.50. No console, page or network errors; no horizontal overflow on the
+phone. Captures: `assets/ember-builder-finish.png`,
+`assets/ember-builder-exploded.png`, `assets/ember-builder-phone.png`.
+
+Performance: four GLBs, 2.0 MB total (meshopt geometry, 1024 px WebP
+colour, roughness and normal maps), loaded on demand with preloading, DPR
+capped at 1.75, demand-driven frame loop, one shadow-casting light. The page
+hydrates in about five seconds in the software-rendered test browser.
+
+## Remaining differences from the reference
+
+- Only the brioche bun, the patty and the cheese are baked assets. Tomato,
+  onion, pickles, lettuce, bacon, egg, sauce and the potato and rustic buns
+  are still the procedural components and now look noticeably simpler next
+  to the baked ones; the pink tomato slab in the finish view is the worst
+  offender. Each needs the same treatment: model, shade, bake in isolation,
+  compress, register in `GltfIngredient.tsx`. About ten minutes of CPU per
+  asset on this machine.
+- No steam, grease sheen or crumbs; the bun's cut edge does not show crumb
+  from the three-quarter angle.
+- Cheese corners are stiffer than real melted cheese.
+- The reference recording and screenshot named in the brief never arrived, so
+  the comparison is against the Borba studio photographs in the repo.
 
