@@ -157,3 +157,16 @@ Bakes: patty (1024 px, 729 KB compressed) is in `public/models/patty.glb`;
 bun top with seeds, bun bottom and cheese are baked from the assembled scene
 with their stacking offsets zeroed so the app places them.
 
+## Phase 5 and 6: integration
+
+First browser pass with the four models: the page hydrates in about five
+seconds, every step changes the stack and price, the cart line matches, no
+console errors. Two asset bugs were visible: the cheese rendered black with
+yellow corners, and loose seeds lay on the patties. Causes: the colour bake
+lights the object with a white world, and in the assembled scene the cheese
+was sandwiched so most of it baked as occluded black; and the seed mesh was
+joined into every export, not only the bun top. Fix: bake each object in
+isolation (other meshes hidden from render) and attach seeds only to the bun
+top. A missing model used to break the whole scene; each GLB ingredient now
+sits in an error boundary that falls back to the procedural component.
+
