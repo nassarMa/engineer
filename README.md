@@ -22,6 +22,7 @@ repo, tests, reviews, and ships.
 | `docs/skill-observations/` | What `skill-retro` learned from sessions, pending or applied |
 | `docs/connecting-tools.md` | How to add tools and repos |
 | `apps/brain-dashboard/` | Live dashboard of this repo (contents, route, map of links, health): https://engineer-brain-chi.vercel.app |
+| `apps/burger-site/` | Ember, a cinematic mobile-first burger storefront demo (Next.js, GSAP, cart, WhatsApp checkout); see its README |
 
 ## Using it
 
