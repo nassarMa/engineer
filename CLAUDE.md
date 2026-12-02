@@ -34,18 +34,25 @@ fast, clever work.
      scratch; use `unslop` for making an existing one look designed.
    - A storefront, menu or marketing site (landing page, product pages,
      cart, animated hero): pick skills by the job, in this order. Flow first
-     with `ux-interaction-design`; look with `frontend-design`; build with
+     with `ux-interaction-design`; look with `frontend-design`, encoded as
+     tokens and components by `design-system`; build with
      `frontend-ui-engineering`, `vercel-react-best-practices` and
      `vercel-composition-patterns`; commerce logic (options, cart, exact
-     money, WhatsApp hand-off) with `ecommerce-storefront`; motion with the
-     `gsap-*` skills (`gsap-core` first, then `gsap-timeline`,
-     `gsap-scrolltrigger`, `gsap-react`, `gsap-performance`; `gsap-plugins`
-     for SplitText, Flip and friends); imagery with
-     `asset-direction-and-images`; 3D only after `webgl-3d` says it is
-     genuinely needed; responsive and accessibility review with
-     `web-design-guidelines` plus `.claude/references/accessibility-checklist.md`;
-     and verify everything in a real browser with `visual-qa-playwright`
-     before calling it done.
+     money, WhatsApp hand-off) with `ecommerce-storefront`; motion decided
+     by `motion-design` (what moves, durations, easing, micro-interactions,
+     scroll and parallax) and implemented with the `gsap-*` skills
+     (`gsap-core` first, then `gsap-timeline`, `gsap-scrolltrigger`,
+     `gsap-react`, `gsap-performance`; `gsap-plugins` for SplitText, Flip
+     and friends); imagery with `asset-direction-and-images`; 3D only after
+     `webgl-3d` says it is genuinely needed; responsive and accessibility
+     review with `web-design-guidelines` plus
+     `.claude/references/accessibility-checklist.md`; and verify everything
+     in a real browser with `visual-qa-playwright` before calling it done.
+   - "Build your own", "customize and see it", or any product whose image
+     must change with the choices: `product-configurator`. It runs the
+     stages audit, asset proof, real interaction, polish, verification, and
+     insists on one state for the visual, the price and the cart. The
+     term-to-skill map for this whole area is `docs/frontend-glossary.md`.
    - The user shares a reel, short or clip to learn from: `research` skill,
      video route (`scripts/watch-video.sh`), then research every tool it
      names from primary sources before adopting anything.

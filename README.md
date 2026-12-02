@@ -10,7 +10,7 @@ repo, tests, reviews, and ships.
 |------|------------|
 | `CLAUDE.md` | The agent's operating manual: process and engineering standards |
 | `.claude/agents/` | Specialists: `architect`, `implementer`, `researcher`, plus `code-reviewer`, `test-engineer`, `security-auditor`, `web-performance-auditor` from agent-skills |
-| `.claude/skills/` | Our workflows (`design-solution`, `implement-task`, `onboard-repo`, `research`, `codebase-graph`, `deploy-vercel`, `skill-retro`, `ux-interaction-design`, `ecommerce-storefront`, `visual-qa-playwright`, `asset-direction-and-images`, `webgl-3d`) plus vendored packs: the 25 engineering-process skills from [agent-skills](https://github.com/addyosmani/agent-skills), `frontend-design` and `claude-automation-recommender` from Anthropic's [official plugins](https://github.com/anthropics/claude-plugins-official), the eight `gsap-*` skills from [greensock/gsap-skills](https://github.com/greensock/gsap-skills), `vercel-react-best-practices`, `vercel-composition-patterns` and `web-design-guidelines` from [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills), and `unslop` from [heydamir/unslop](https://github.com/heydamir/unslop) |
+| `.claude/skills/` | Our workflows (`design-solution`, `implement-task`, `onboard-repo`, `research`, `codebase-graph`, `deploy-vercel`, `skill-retro`, `ux-interaction-design`, `ecommerce-storefront`, `visual-qa-playwright`, `asset-direction-and-images`, `webgl-3d`, `motion-design`, `product-configurator`, `design-system`) plus vendored packs: the 25 engineering-process skills from [agent-skills](https://github.com/addyosmani/agent-skills), `frontend-design` and `claude-automation-recommender` from Anthropic's [official plugins](https://github.com/anthropics/claude-plugins-official), the eight `gsap-*` skills from [greensock/gsap-skills](https://github.com/greensock/gsap-skills), `vercel-react-best-practices`, `vercel-composition-patterns` and `web-design-guidelines` from [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills), and `unslop` from [heydamir/unslop](https://github.com/heydamir/unslop) |
 | `.claude/commands/` | Lifecycle commands from agent-skills: `/spec` `/plan` `/build` `/test` `/constraints` `/review` `/webperf` `/code-simplify` `/ship` |
 | `.claude/references/` | Shared checklists (definition of done, testing, security, performance, accessibility, observability, orchestration) |
 | `.claude/settings.json` | Permission allow/deny rules |
@@ -21,6 +21,7 @@ repo, tests, reviews, and ships.
 | `docs/repos/` | What the agent knows about each connected repo |
 | `docs/skill-observations/` | What `skill-retro` learned from sessions, pending or applied |
 | `docs/connecting-tools.md` | How to add tools and repos |
+| `docs/frontend-glossary.md` | Front-end experience terms (UI, UX, motion, configurator, design system) mapped to the skills that cover them |
 | `apps/brain-dashboard/` | Live dashboard of this repo (contents, route, map of links, health): https://engineer-brain-chi.vercel.app |
 
 ## Using it

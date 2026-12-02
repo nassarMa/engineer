@@ -1,0 +1,49 @@
+{
+  "_comment": "Spec for scripts/extract_layers.py. Frames are background-removed RGBA PNGs of the assembled product from ONE shoot. Rows and columns are pixels in each frame's own coordinates. The base part (bun, plate) is measured per frame to normalize scale.",
+  "targetBaseWidth": 1000,
+  "frames": {
+    "classic": { "file": "cut-classic.png", "baseRows": [480, 900] },
+    "garden": { "file": "cut-garden.png", "baseRows": [420, 650] },
+    "bacon": { "file": "cut-bacon.png", "baseRows": [520, 880] }
+  },
+  "layers": {
+    "bun-top": { "frame": "classic", "rows": [470, 948], "overlap": 46, "fadeTop": 0, "fadeBottom": 6 },
+    "bun-bottom": { "frame": "classic", "rows": [1150, 1440], "overlap": 0, "fadeBottom": 0 },
+    "cheese": { "frame": "classic", "rows": [936, 1084], "overlap": 66, "fadeTop": 10, "fadeBottom": 34 },
+    "patty": {
+      "frame": "garden",
+      "rows": [1296, 1416],
+      "overlap": 28,
+      "fadeTop": 26,
+      "fadeBottom": 18,
+      "exclude": { "hue": [34, 62], "satMin": 0.45, "valMin": 0.5 }
+    },
+    "lettuce": {
+      "frame": "garden",
+      "rows": [715, 975],
+      "overlap": 150,
+      "fadeTop": 56,
+      "fadeBottom": 16,
+      "keep": { "hue": [48, 160], "satMin": 0.22, "valMin": 0.18 },
+      "fillHoles": false
+    },
+    "tomato": {
+      "frame": "garden",
+      "rows": [850, 1000],
+      "overlap": 70,
+      "fadeTop": 28,
+      "fadeBottom": 22,
+      "keep": { "hue": [340, 26], "satMin": 0.45, "valMin": 0.28 },
+      "fillHoles": false
+    },
+    "bacon": {
+      "frame": "bacon",
+      "rows": [888, 1004],
+      "overlap": 34,
+      "fadeTop": 22,
+      "fadeBottom": 20,
+      "keep": { "hue": [350, 32], "satMin": 0.3 },
+      "overhang": { "columnsOutside": [700, 1890], "downTo": 1150 }
+    }
+  }
+}
