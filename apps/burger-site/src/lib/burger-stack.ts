@@ -1,40 +1,53 @@
 /**
- * Turns a builder configuration into a list of photographic layers and their
- * positions. One source of truth: the same SelectedOption[] that prices the
- * product and goes into the cart also decides which layers are drawn.
+ * Turns a builder configuration into an ordered list of ingredient instances
+ * and their vertical positions. One source of truth: the same
+ * SelectedOption[] that prices the product and goes into the cart decides
+ * what is drawn.
  *
- * Layers are horizontal bands cut from one photo shoot (see layers.json).
- * Stacking rule: a layer's band bottom sits `overlap` px below the band top
- * of the layer beneath it; pixels outside the band (hanging bacon) add no
- * height.
+ * Units are "bun radii": the bun has radius 1. Each ingredient kind has a
+ * height (how much it adds to the stack) and a sink (how far it nests into
+ * the ingredient below). The renderer places each instance with its base at
+ * the computed y.
  */
-import manifest from "@/data/layers.json";
 import type { Product, SelectedOption } from "./types";
 
-export type LayerKey = keyof typeof manifest.layers;
+export type IngredientKind =
+  | "bun-top"
+  | "bun-bottom"
+  | "patty"
+  | "cheese"
+  | "bacon"
+  | "lettuce"
+  | "tomato"
+  | "onion"
+  | "pickle"
+  | "jalapeno"
+  | "egg"
+  | "mayo";
 
-export type LayerAsset = {
-  src: string;
-  thumb: string;
-  width: number;
-  height: number;
-  centerX: number;
-  bandTop: number;
-  bandBottom: number;
-  overlap: number;
+export const INGREDIENT_GEOMETRY: Record<IngredientKind, { height: number; sink: number }> = {
+  "bun-bottom": { height: 0.39, sink: 0 },
+  patty: { height: 0.22, sink: 0.01 },
+  cheese: { height: 0.035, sink: 0.0 },
+  bacon: { height: 0.075, sink: 0.01 },
+  egg: { height: 0.06, sink: 0.0 },
+  pickle: { height: 0.055, sink: 0.0 },
+  onion: { height: 0.09, sink: 0.01 },
+  tomato: { height: 0.1, sink: 0.0 },
+  jalapeno: { height: 0.08, sink: 0.01 },
+  lettuce: { height: 0.11, sink: 0.02 },
+  mayo: { height: 0.065, sink: 0.0 },
+  "bun-top": { height: 0.72, sink: 0.03 },
 };
 
-export const LAYERS = manifest.layers as Record<LayerKey, LayerAsset>;
-export const BUN_WIDTH = manifest.targetBunWidth;
-
-export type BunStyle = { top: LayerKey; bottom: LayerKey };
+export type BunVariant = "brioche" | "potato" | "rustic";
 
 /** How an option id maps to visuals. Order is bottom-to-top within the stack. */
 export type VisualRule =
-  | { kind: "bun"; style: BunStyle }
-  | { kind: "layer"; layer: LayerKey; order: number; pairsWithPatty?: boolean };
+  | { kind: "bun"; variant: BunVariant }
+  | { kind: "ingredient"; ingredient: IngredientKind; order: number };
 
-export type LayerInstance = { key: string; layer: LayerKey; order: number };
+export type LayerInstance = { key: string; kind: IngredientKind; order: number; variant?: BunVariant; seed: number };
 
 export type StackSpec = {
   /** Option ids -> visual rules. Options with no rule draw nothing. */
@@ -49,7 +62,7 @@ function quantityOf(options: SelectedOption[], optionId: string): number {
   return options.filter((o) => o.optionId === optionId).reduce((n, o) => n + (o.quantity ?? 1), 0);
 }
 
-/** Bottom-to-top list of layer instances for a configuration. */
+/** Bottom-to-top list of ingredient instances for a configuration. */
 export function composeStack(product: Product, options: SelectedOption[], spec: StackSpec): LayerInstance[] {
   const bunChoice = options
     .map((o) => spec.visuals[o.optionId])
@@ -62,89 +75,56 @@ export function composeStack(product: Product, options: SelectedOption[], spec: 
   const cheese = quantityOf(options, spec.cheeseOptionId);
   const pattyRule = spec.visuals[spec.pattyOptionId];
   const cheeseRule = spec.visuals[spec.cheeseOptionId];
-  if (!pattyRule || pattyRule.kind !== "layer" || !cheeseRule || cheeseRule.kind !== "layer") {
-    throw new Error("patty and cheese need layer visuals");
+  if (!pattyRule || pattyRule.kind !== "ingredient" || !cheeseRule || cheeseRule.kind !== "ingredient") {
+    throw new Error("patty and cheese need ingredient visuals");
   }
 
   const middle: LayerInstance[] = [];
   // Patties with a cheese slice on each, extra slices stacked on the last patty.
   for (let i = 0; i < patties; i++) {
-    middle.push({ key: `patty-${i}`, layer: pattyRule.layer, order: pattyRule.order + i * 2 });
-    if (i < cheese) middle.push({ key: `cheese-${i}`, layer: cheeseRule.layer, order: pattyRule.order + i * 2 + 1 });
+    middle.push({ key: `patty-${i}`, kind: pattyRule.ingredient, order: pattyRule.order + i * 2, seed: i });
+    if (i < cheese) middle.push({ key: `cheese-${i}`, kind: cheeseRule.ingredient, order: pattyRule.order + i * 2 + 1, seed: i });
   }
   for (let i = patties; i < cheese; i++) {
-    middle.push({ key: `cheese-${i}`, layer: cheeseRule.layer, order: pattyRule.order + patties * 2 + (i - patties) });
+    middle.push({ key: `cheese-${i}`, kind: cheeseRule.ingredient, order: pattyRule.order + patties * 2 + (i - patties), seed: i });
   }
-  // Everything else, by quantity.
   for (const o of options) {
     if (o.optionId === spec.pattyOptionId || o.optionId === spec.cheeseOptionId) continue;
     const rule = spec.visuals[o.optionId];
-    if (!rule || rule.kind !== "layer") continue;
+    if (!rule || rule.kind !== "ingredient") continue;
     const q = o.quantity ?? 1;
-    for (let i = 0; i < q; i++) middle.push({ key: `${o.optionId}-${i}`, layer: rule.layer, order: rule.order + i * 0.01 });
+    for (let i = 0; i < q; i++) middle.push({ key: `${o.optionId}-${i}`, kind: rule.ingredient, order: rule.order + i * 0.01, seed: i });
   }
   middle.sort((a, b) => a.order - b.order);
 
   return [
-    { key: "bun-bottom", layer: bun.style.bottom, order: -1 },
+    { key: "bun-bottom", kind: "bun-bottom", order: -1, variant: bun.variant, seed: 0 },
     ...middle,
-    { key: "bun-top", layer: bun.style.top, order: 1000 },
+    { key: "bun-top", kind: "bun-top", order: 1000, variant: bun.variant, seed: 0 },
   ];
 }
 
 export type PlacedLayer = LayerInstance & {
-  /** Stage coordinates in px, top-left of the image. */
-  x: number;
+  /** y of the ingredient's base, in bun radii. */
   y: number;
-  w: number;
-  h: number;
-  z: number;
+  /** index from the bottom */
+  index: number;
 };
 
 export type StackLayout = {
   layers: PlacedLayer[];
-  /** Total visual height from the top of the top bun to the bottom of the bottom bun. */
+  /** y of the top of the top bun. */
   height: number;
-  /** y of the top bun's top edge (smallest y). */
-  top: number;
-  scale: number;
 };
 
-/**
- * Lay the stack out inside a stage of `stageWidth` px, with the bottom bun's
- * bottom edge at `baseY`. `bunWidth` is the rendered width of the top bun;
- * `gap` adds explosion spacing between layers. `maxHeight` scales the stack
- * down when it would not fit (tall triples), keeping the base in place.
- */
-export function layoutStack(
-  stack: LayerInstance[],
-  opts: { stageWidth: number; baseY: number; bunWidth: number; gap?: number; maxHeight?: number },
-): StackLayout {
-  const place = (scale: number): StackLayout => {
-    const cx = opts.stageWidth / 2;
-    const gap = (opts.gap ?? 0) * scale;
-    const placed: PlacedLayer[] = [];
-    let bandTopBelow: number | null = null;
-    stack.forEach((inst, i) => {
-      const a = LAYERS[inst.layer];
-      const w = a.width * scale;
-      const h = a.height * scale;
-      let y: number;
-      if (bandTopBelow === null) {
-        y = opts.baseY - h;
-      } else {
-        y = bandTopBelow + a.overlap * scale - a.bandBottom * scale - gap;
-      }
-      bandTopBelow = y + a.bandTop * scale;
-      placed.push({ ...inst, x: cx - a.centerX * scale, y, w, h, z: i });
-    });
-    const top = Math.min(...placed.map((p) => p.y));
-    return { layers: placed, height: opts.baseY - top, top, scale };
-  };
-  const scale = opts.bunWidth / BUN_WIDTH;
-  let layout = place(scale);
-  if (opts.maxHeight && layout.height > opts.maxHeight) {
-    layout = place(scale * (opts.maxHeight / layout.height));
-  }
-  return layout;
+/** Stack the instances; `gap` adds explosion spacing between them. */
+export function layoutStack(stack: LayerInstance[], gap = 0): StackLayout {
+  let cursor = 0;
+  const layers = stack.map((inst, index) => {
+    const g = INGREDIENT_GEOMETRY[inst.kind];
+    const y = Math.max(0, cursor - (index === 0 ? 0 : g.sink)) + (index === 0 ? 0 : gap);
+    cursor = y + g.height;
+    return { ...inst, y, index };
+  });
+  return { layers, height: cursor };
 }

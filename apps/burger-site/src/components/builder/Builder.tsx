@@ -1,24 +1,49 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { builderProduct, builderStackSpec, builderThumb } from "@/data/builder";
 import { t } from "@/content/en";
 import { composeStack } from "@/lib/burger-stack";
 import { QUANTITY_MAX, QUANTITY_MIN, defaultSelection, describeSelection, unitPrice, validateSelection } from "@/lib/pricing";
 import type { OptionChoice, OptionGroup, SelectedOption } from "@/lib/types";
 import { useCart } from "@/store/cart-store";
-import { BurgerStage } from "./BurgerStage";
+import type { BurgerSceneHandle } from "./three/BurgerScene";
 import { Price, delta } from "../ui/Price";
 import { IconCheck, IconMinus, IconPlus } from "../ui/Icons";
 
+const BurgerScene = dynamic(() => import("./three/BurgerScene").then((m) => m.BurgerScene), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-[var(--radius-panel)] bg-char-800/40" aria-hidden="true" />,
+});
+
 const product = builderProduct;
+
+let webglSupport: boolean | null = null;
+const subscribeNoop = () => () => {};
+function detectWebgl(): boolean | null {
+  if (webglSupport !== null) return webglSupport;
+  try {
+    const c = document.createElement("canvas");
+    webglSupport = !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    webglSupport = false;
+  }
+  return webglSupport;
+}
+
+type Drag = { optionId: string; x: number; y: number; over: boolean };
 
 export function Builder() {
   const [options, setOptions] = useState<SelectedOption[]>(() => defaultSelection(product));
   const [quantity, setQuantity] = useState(1);
   const [exploded, setExploded] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const webgl = useSyncExternalStore(subscribeNoop, detectWebgl, () => null);
+  const sceneRef = useRef<BurgerSceneHandle>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const add = useCart((s) => s.add);
   const showToast = useCart((s) => s.showToast);
   const setCartOpen = useCart((s) => s.setOpen);
@@ -31,15 +56,47 @@ export function Builder() {
   const isDefault = summary.length === 0;
 
   const qtyOf = useCallback((optionId: string) => options.find((o) => o.optionId === optionId)?.quantity ?? 0, [options]);
+  const bunGroup = product.optionGroups.find((g) => g.id === "bun")!;
+  const countGroups = product.optionGroups.filter((g) => g.type === "count");
+  const findCount = (optionId: string) => {
+    for (const g of countGroups) {
+      const o = g.options.find((x) => x.id === optionId);
+      if (o) return { group: g, option: o };
+    }
+    return null;
+  };
+  const bounds = (group: OptionGroup, option: OptionChoice) => ({ min: option.min ?? group.min ?? 0, max: option.max ?? group.max ?? 1 });
 
   const setCount = (group: OptionGroup, option: OptionChoice, next: number) => {
-    const min = option.min ?? group.min ?? 0;
-    const max = option.max ?? group.max ?? 1;
+    const { min, max } = bounds(group, option);
     const q = Math.min(max, Math.max(min, next));
     setOptions((prev) => prev.map((o) => (o.groupId === group.id && o.optionId === option.id ? { ...o, quantity: q } : o)));
   };
   const chooseSingle = (group: OptionGroup, optionId: string) => {
     setOptions((prev) => [...prev.filter((o) => o.groupId !== group.id), { groupId: group.id, optionId }]);
+  };
+  const addOne = (optionId: string, at?: { x: number; y: number }) => {
+    const bun = bunGroup.options.find((o) => o.id === optionId);
+    if (bun) {
+      chooseSingle(bunGroup, optionId);
+      return true;
+    }
+    const c = findCount(optionId);
+    if (!c) return false;
+    const q = qtyOf(optionId);
+    const { max } = bounds(c.group, c.option);
+    if (q >= max) {
+      showToast(t.builder.atMax(c.option.name, max));
+      return false;
+    }
+    if (at) sceneRef.current?.noteDrop(at.x, at.y);
+    setCount(c.group, c.option, q + 1);
+    return true;
+  };
+  const removeOne = (optionId: string) => {
+    const c = findCount(optionId);
+    if (!c) return;
+    setCount(c.group, c.option, qtyOf(optionId) - 1);
   };
   const reset = () => {
     setOptions(defaultSelection(product));
@@ -50,11 +107,56 @@ export function Builder() {
     if (!result.ok) return;
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1600);
-    showToast(`${t.builder.added}`, { label: t.cart.title, run: () => setCartOpen(true) });
+    showToast(t.builder.added, { label: t.cart.title, run: () => setCartOpen(true) });
   };
 
-  const bunGroup = product.optionGroups.find((g) => g.id === "bun")!;
-  const countGroups = product.optionGroups.filter((g) => g.type === "count");
+  /* Drag from a tile onto the stage. Pointer events so it works on touch. */
+  const startDrag = (optionId: string, e: React.PointerEvent) => {
+    const start = { x: e.clientX, y: e.clientY };
+    const el = e.currentTarget as HTMLElement;
+    let moved = false;
+    const over = (x: number, y: number) => {
+      const r = stageRef.current?.getBoundingClientRect();
+      return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    };
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 7) return;
+      if (!moved) {
+        moved = true;
+        el.setPointerCapture?.(ev.pointerId);
+        document.body.style.cursor = "grabbing";
+      }
+      ev.preventDefault();
+      setDrag({ optionId, x: ev.clientX, y: ev.clientY, over: over(ev.clientX, ev.clientY) });
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      document.body.style.cursor = "";
+      setDrag(null);
+      if (moved) {
+        // Pointer capture retargets the click to the tile; swallow it so a drop is not also a tap.
+        window.addEventListener("click", (c) => c.stopPropagation(), { capture: true, once: true });
+        if (over(ev.clientX, ev.clientY)) addOne(optionId, { x: ev.clientX, y: ev.clientY });
+      }
+    };
+    window.addEventListener("pointermove", move, { passive: false });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  };
+
+  const removable = useCallback(
+    (key: string) => {
+      const optionId = key.replace(/-\d+$/, "");
+      const c = findCount(optionId);
+      if (!c) return false;
+      const { min } = bounds(c.group, c.option);
+      return qtyOf(optionId) > min;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [options],
+  );
 
   const toolbar = (
     <>
@@ -69,86 +171,109 @@ export function Builder() {
 
   return (
     <div className="flex min-h-[100dvh] flex-col pt-[var(--nav-h)]">
-      {/* Title row (desktop) */}
-      <div className="container-x hidden items-end justify-between gap-4 pb-3 pt-8 lg:flex">
+      <div className="container-x hidden items-end justify-between gap-4 pb-2 pt-8 lg:flex">
         <div>
           <h1 className="display text-h2 text-cream-50">{t.builder.title}</h1>
-          <p className="mt-1 max-w-[46ch] text-base text-muted">{t.builder.intro}</p>
+          <p className="mt-1 max-w-[52ch] text-base text-muted">{t.builder.intro3d}</p>
         </div>
         <div className="flex items-center gap-2">{toolbar}</div>
       </div>
 
-      <div className="container-x grid flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10">
-        {/* Stage: fixed under the nav on phones so the burger never scrolls away; static column on desktop. */}
-        <div className="pointer-events-none fixed inset-x-0 top-[var(--nav-h)] z-10 h-[46dvh] min-h-[300px] bg-char-900 lg:pointer-events-auto lg:static lg:h-auto lg:min-h-0 lg:bg-transparent">
-          {/* Below lg the stage is fixed; keep focused or scrolled-to controls below it. */}
-          <style>{`@media (max-width: 1023px) { html { scroll-padding-top: calc(var(--nav-h) + 46dvh + 8px); } }`}</style>
-          <div className="relative h-full lg:h-[min(72vh,780px)]">
+      <div className="container-x grid flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-10">
+        {/* Stage: fixed under the nav on phones; a tall column on desktop. */}
+        <div className="pointer-events-none fixed inset-x-0 top-[var(--nav-h)] z-10 h-[48dvh] min-h-[320px] bg-char-900 lg:pointer-events-auto lg:static lg:h-auto lg:min-h-0 lg:bg-transparent">
+          <style>{`@media (max-width: 1023px) { html { scroll-padding-top: calc(var(--nav-h) + 48dvh + 8px); } }`}</style>
+          <div ref={stageRef} className="pointer-events-auto relative h-full lg:h-[min(74vh,800px)]">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-[12%] top-[12%] bottom-[10%] rounded-full blur-3xl"
-              style={{ background: "radial-gradient(ellipse at center, rgba(242,84,27,0.22) 0%, rgba(242,84,27,0) 70%)" }}
+              className="pointer-events-none absolute inset-x-[8%] top-[6%] bottom-[4%] rounded-full blur-3xl transition-opacity duration-300"
+              style={{ background: "radial-gradient(ellipse at 50% 60%, rgba(242,84,27,0.26) 0%, rgba(242,84,27,0.06) 45%, rgba(0,0,0,0) 72%)", opacity: drag?.over ? 1 : 0.75 }}
             />
-            <h1 className="display absolute start-4 top-2 text-[26px] leading-none text-cream-50 lg:hidden">{t.builder.title}</h1>
-            <BurgerStage stack={stack} exploded={exploded} className="h-full w-full pt-12 pb-12 lg:pt-0 lg:pb-0" />
+            <h1 className="display pointer-events-none absolute start-4 top-2 z-10 text-[26px] leading-none text-cream-50 lg:hidden">{t.builder.title}</h1>
+            {webgl === false ? (
+              <Fallback summary={summary} />
+            ) : (
+              <BurgerScene ref={sceneRef} stack={stack} exploded={exploded} dropActive={!!drag?.over} onRemove={removeOne} removable={removable} className="h-full w-full" />
+            )}
+            <p
+              className={`pointer-events-none absolute inset-x-0 bottom-14 text-center text-sm font-medium text-cream-50 transition-opacity duration-200 lg:bottom-4 ${drag ? "opacity-100" : "opacity-0"}`}
+              aria-hidden={!drag}
+            >
+              {drag?.over ? t.builder.dropHere : t.builder.dragHint}
+            </p>
+            <p className={`pointer-events-none absolute inset-x-0 bottom-4 hidden text-center text-xs text-faint transition-opacity lg:block ${drag ? "opacity-0" : "opacity-100"}`}>{t.builder.gestureHint}</p>
+            <p className="sr-only" aria-live="polite" data-testid="stack-list">
+              {stack.map((l) => l.kind.replace(/-/g, " ")).join(", ")}
+            </p>
             <div className="pointer-events-auto absolute inset-x-4 bottom-2 flex items-center justify-between gap-2 lg:hidden">{toolbar}</div>
           </div>
         </div>
-        <div className="h-[46dvh] min-h-[300px] lg:hidden" aria-hidden="true" />
+        <div className="h-[48dvh] min-h-[320px] lg:hidden" aria-hidden="true" />
 
-        {/* Controls */}
+        {/* Tray */}
         <aside aria-label={t.builder.controlsLabel} className="flex flex-col gap-6 pb-32 pt-2 lg:pb-8 lg:pt-0">
-          <p className="text-sm text-muted lg:hidden">{t.builder.intro}</p>
-          {/* Bun */}
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium text-muted">{bunGroup.name}</legend>
-            <div className="grid grid-cols-2 gap-2" role="radiogroup">
+          <p className="text-sm text-muted lg:hidden">{t.builder.intro3d}</p>
+
+          <section>
+            <h2 className="mb-2 text-sm font-medium text-muted">{bunGroup.name}</h2>
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={bunGroup.name}>
               {bunGroup.options.map((o) => {
                 const checked = options.some((s) => s.groupId === bunGroup.id && s.optionId === o.id);
                 return (
-                  <button key={o.id} type="button" role="radio" aria-checked={checked} className="chip !items-center !py-2 !ps-2" onClick={() => chooseSingle(bunGroup, o.id)}>
-                    <Thumb src={builderThumb(o.id)} alt="" />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-[14px] leading-tight">{o.name}</span>
-                      <span className="tabular text-xs text-faint">{o.priceDelta ? delta(o.priceDelta) : t.builder.included}</span>
-                    </span>
+                  <button
+                    key={o.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    className="chip !flex-col !items-stretch !gap-1 !px-2 !py-2 text-center"
+                    onClick={() => chooseSingle(bunGroup, o.id)}
+                    onPointerDown={(e) => e.button === 0 && startDrag(o.id, e)}
+                  >
+                    <Thumb src={builderThumb(o.id)} size="h-16 w-full" />
+                    <span className="text-[13px] leading-tight">{o.name}</span>
+                    <span className="tabular text-[11px] text-faint">{o.priceDelta ? delta(o.priceDelta) : t.builder.included}</span>
                   </button>
                 );
               })}
             </div>
-          </fieldset>
+          </section>
 
-          {/* Count groups */}
-          <ul className="flex flex-col gap-2">
-            {countGroups.map((group) => {
-              const option = group.options[0];
-              const q = qtyOf(option.id);
-              const min = option.min ?? group.min ?? 0;
-              const max = option.max ?? group.max ?? 1;
-              const included = option.included ?? 0;
-              const toggle = max === 1;
-              const stateLabel =
-                option.countNames?.[q] ??
-                (q === 0 ? (included > 0 ? t.builder.removed : t.builder.none) : q <= included ? t.builder.included : `+${q - included} ${t.builder.extra}`);
-              const priceLabel = option.priceDelta ? `${delta(option.priceDelta)} ${t.builder.each}` : "";
-              return (
-                <li key={group.id}>
-                  <div className={`chip !cursor-default !items-center !py-2 !ps-2 ${q === 0 ? "opacity-70" : ""}`} aria-pressed={q > 0}>
+          <section>
+            <h2 className="mb-2 text-sm font-medium text-muted">{t.builder.ingredients}</h2>
+            <p className="mb-3 text-xs text-faint">{t.builder.trayHint}</p>
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
+              {countGroups.map((group) => {
+                const option = group.options[0];
+                const q = qtyOf(option.id);
+                const { min, max } = bounds(group, option);
+                const included = option.included ?? 0;
+                const toggle = max === 1;
+                const stateLabel =
+                  option.countNames?.[q] ??
+                  (q === 0 ? (included > 0 ? t.builder.removed : t.builder.none) : q <= included ? t.builder.included : `+${q - included} ${t.builder.extra}`);
+                const priceLabel = option.priceDelta ? `${delta(option.priceDelta)}${toggle ? "" : ` ${t.builder.each}`}` : "";
+                return (
+                  <li key={group.id} className={`chip relative !flex-col !items-stretch !gap-1 !px-2 !pb-2 !pt-2 ${q === 0 ? "opacity-75" : ""}`}>
                     <button
                       type="button"
-                      className="flex min-w-0 flex-1 items-center gap-3 text-start"
-                      onClick={() => setCount(group, option, toggle ? (q > 0 ? 0 : 1) : q >= max ? min : q + 1)}
+                      className="flex flex-col items-stretch gap-1 text-start"
+                      onClick={() => (toggle ? setCount(group, option, q > 0 ? 0 : 1) : q >= max ? setCount(group, option, min) : setCount(group, option, q + 1))}
+                      onPointerDown={(e) => e.button === 0 && startDrag(option.id, e)}
                       aria-label={`${option.name}: ${stateLabel}`}
+                      data-tile={option.id}
                     >
-                      <Thumb src={builderThumb(option.id)} alt="" dim={q === 0} />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="text-[14px] leading-tight">{option.name}</span>
-                        <span className="tabular text-xs text-faint">
-                          {stateLabel}
-                          {priceLabel ? ` · ${priceLabel}` : ""}
-                        </span>
+                      <Thumb src={builderThumb(option.id)} size="h-20 w-full" dim={q === 0} />
+                      <span className="text-[13px] font-medium leading-tight">{option.name}</span>
+                      <span className="tabular text-[11px] text-faint">
+                        {stateLabel}
+                        {priceLabel ? ` · ${priceLabel}` : ""}
                       </span>
                     </button>
+                    {q > 0 ? (
+                      <span className="tabular absolute end-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-ember-500 px-1.5 text-[11px] font-semibold text-white" aria-hidden="true">
+                        {q}
+                      </span>
+                    ) : null}
                     {toggle ? (
                       <button
                         type="button"
@@ -156,49 +281,69 @@ export function Builder() {
                         aria-checked={q > 0}
                         aria-label={option.name}
                         onClick={() => setCount(group, option, q > 0 ? 0 : 1)}
-                        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${q > 0 ? "bg-ember-500" : "bg-char-600"}`}
+                        className={`relative mt-1 h-7 w-full rounded-full text-[11px] font-medium transition-colors ${q > 0 ? "bg-char-700 text-cream-50" : "bg-char-800 text-faint"}`}
                       >
-                        <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-[inset-inline-start] duration-200 ${q > 0 ? "start-6" : "start-1"}`} />
+                        {q > 0 ? t.builder.on : t.builder.off}
                       </button>
                     ) : (
-                      <span className="flex shrink-0 items-center rounded-full border border-hairline" role="group" aria-label={t.builder.countLabel(option.name, q)}>
-                        <button type="button" className="flex h-10 w-10 items-center justify-center rounded-full disabled:opacity-30" onClick={() => setCount(group, option, q - 1)} disabled={q <= min} aria-label={t.product.decrease}>
-                          <IconMinus width={16} height={16} />
+                      <span className="mt-1 flex items-center justify-between rounded-full border border-hairline" role="group" aria-label={t.builder.countLabel(option.name, q)}>
+                        <button type="button" className="flex h-9 w-10 items-center justify-center rounded-full disabled:opacity-30" onClick={() => setCount(group, option, q - 1)} disabled={q <= min} aria-label={t.product.decrease}>
+                          <IconMinus width={14} height={14} />
                         </button>
-                        <span className="tabular w-5 text-center text-sm">{q}</span>
-                        <button type="button" className="flex h-10 w-10 items-center justify-center rounded-full disabled:opacity-30" onClick={() => setCount(group, option, q + 1)} disabled={q >= max} aria-label={t.product.increase}>
-                          <IconPlus width={16} height={16} />
+                        <span className="tabular text-sm">{q}</span>
+                        <button type="button" className="flex h-9 w-10 items-center justify-center rounded-full disabled:opacity-30" onClick={() => setCount(group, option, q + 1)} disabled={q >= max} aria-label={t.product.increase}>
+                          <IconPlus width={14} height={14} />
                         </button>
                       </span>
                     )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
 
-          {/* Summary + add (desktop) */}
           <div className="hidden flex-col gap-3 border-t border-hairline pt-5 lg:flex">
             <p className="min-h-[1.5em] text-sm text-muted">{summary.length ? summary.join(", ") : product.tagline}</p>
             <AddBar quantity={quantity} setQuantity={setQuantity} total={total} unit={unit} onAdd={onAdd} justAdded={justAdded} />
           </div>
-          <p className="text-xs text-faint">{t.builder.demo}</p>
         </aside>
       </div>
 
-      {/* Sticky bar (mobile) */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-char-900/90 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 backdrop-blur-md lg:hidden">
         <AddBar quantity={quantity} setQuantity={setQuantity} total={total} unit={unit} onAdd={onAdd} justAdded={justAdded} compact />
       </div>
+
+      {/* Drag ghost */}
+      {drag ? (
+        <div
+          className="pointer-events-none fixed z-[80] h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-char-800/80 p-1 shadow-[0_18px_50px_rgba(0,0,0,0.55)] ring-2 ring-ember-500/80 backdrop-blur"
+          style={{ left: drag.x, top: drag.y, transform: `translate(-50%, -50%) scale(${drag.over ? 1.08 : 1})`, transition: "transform 150ms var(--ease-out)" }}
+          aria-hidden="true"
+        >
+          <Thumb src={builderThumb(drag.optionId)} size="h-full w-full" />
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function Thumb({ src, alt, dim = false }: { src: string | null; alt: string; dim?: boolean }) {
+function Thumb({ src, size, dim = false }: { src: string | null; size: string; dim?: boolean }) {
   return (
-    <span className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-char-950 ${dim ? "grayscale" : ""}`} aria-hidden="true">
-      {src ? <Image src={src} alt={alt} fill sizes="48px" className="object-cover" /> : null}
+    <span className={`relative block overflow-hidden rounded-xl ${size} ${dim ? "opacity-60 grayscale" : ""}`} aria-hidden="true">
+      {src ? <Image src={src} alt="" fill sizes="160px" className="object-contain" draggable={false} /> : null}
     </span>
+  );
+}
+
+function Fallback({ summary }: { summary: string[] }) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+      <div className="relative h-48 w-64">
+        <Image src={product.image.src} alt={product.image.alt} fill sizes="256px" className="rounded-2xl object-cover" />
+      </div>
+      <p className="text-sm text-muted">{t.builder.noWebgl}</p>
+      <p className="text-sm text-cream-50">{summary.join(", ") || product.tagline}</p>
+    </div>
   );
 }
 

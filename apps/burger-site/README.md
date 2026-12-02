@@ -24,27 +24,32 @@ NEXT_PUBLIC_WHATSAPP_NUMBER=15551234567
 
 ## Build Your Burger
 
-`/build` is the centre of the site: a photographic burger assembled from
-separate ingredient layers that reacts to every choice. Add a patty and a
-second cooked patty drops in with its own cheese; remove lettuce and the stack
-closes the gap; switch the bun and both bun images change; "Show layers"
-explodes the stack. One configuration (`SelectedOption[]` with quantities)
-drives the picture, the live price, the cart line and the WhatsApp message,
-so the visual and the order can never disagree.
+`/build` is the centre of the site: a real-time 3D burger in which every
+ingredient is a React component with its own geometry and material (Three.js
+through React Three Fiber), lit together so they read as one object. Add a
+patty and a second cooked patty drops in with its own cheese; remove lettuce
+and the stack closes the gap; switch the bun and both halves change; "Show
+layers" explodes the stack. One configuration (`SelectedOption[]` with
+quantities) drives the picture, the live price, the cart line and the
+WhatsApp message, so the visual and the order can never disagree.
+
+Interaction: drag an ingredient tile onto the burger to add it (it drops in
+from where you let go), tap a tile to add or toggle, drag a layer sideways off
+the burger to remove it, drag the burger to turn it. Reduced motion places
+everything instantly. Browsers without WebGL get a photo fallback and the same
+controls, pricing and cart.
 
 - Product and option groups: `src/data/builder.ts` (quantity-based `count`
   groups with `included` units, so default ingredients are never charged twice).
-- Layer assets: `public/images/layers/*.webp`, described by
-  `src/data/layers.json` (size, centre line, structural band, overlap).
-- Stacking and layout: `src/lib/burger-stack.ts` (tested in
-  `burger-stack.test.ts`). Renderer: `src/components/builder/BurgerStage.tsx`
-  (GSAP, transform and opacity only, reduced motion respected).
-
-The layers were cut from one photo shoot (Jonathan Borba, Pexels), so camera,
-scale and light match across ingredients. The extraction pipeline lives
-outside the app; to replace the set, export layers with the same manifest
-fields. Ingredients without a coherent layer (pickles, egg, jalapeño) are
-deliberately not offered in the builder.
+- Stack order and heights: `src/lib/burger-stack.ts` (tested in
+  `burger-stack.test.ts`).
+- Ingredient components and procedural textures:
+  `src/components/builder/three/Ingredients.tsx`, `textures.ts`.
+- Scene, camera, lights, drag and drop, enter and exit animation:
+  `src/components/builder/three/BurgerScene.tsx` (GSAP on object transforms,
+  demand-driven frame loop, DPR capped at 1.75).
+- Tile thumbnails are rendered from the same components by the tooling page
+  `/build/thumbs` and saved to `public/images/ingredients/`.
 
 ## Where to edit things
 
@@ -66,7 +71,7 @@ product with `layers` gets the side-view burger diagram in its dialog.
 | `/` (`src/app/page.tsx`) | Hero, signature showcase, menu preview, story band, visit, footer |
 | `/menu` (`MenuBrowser`) | Full menu with a sticky category bar |
 | `/checkout` (`Checkout`) | Pickup or delivery, contact details, summary, WhatsApp hand-off and confirmation |
-| `/build` (`Builder`, `BurgerStage`) | The interactive burger: layered photographic renderer with live price, reset, exploded view, add to order |
+| `/build` (`Builder`, `BurgerScene`) | The interactive 3D burger: ingredient components, drag and drop, live price, reset, exploded view, add to order |
 | `Hero` | Entrance timeline (type, burger, details) and scroll parallax |
 | `Showcase` | Featured burgers: slide transition, accent cross-fade, swipe, arrows, keyboard |
 | `ProductDialog` | Option dialog for the rest of the menu (sides, drinks, combos, signature burgers) with live price |
@@ -96,6 +101,7 @@ product with `layers` gets the side-view burger diagram in its dialog.
   angle and light, a hero burger, fries, drinks (the current drink image is a
   soft-focus crop), and ideally cut-out layers for a richer hero.
 - The builder covers one product; the signature burgers still use the option dialog. Mapping them to builder presets is the natural next step.
+- Ingredients are procedural (geometry plus generated textures), not scanned food. They are consistent and configurable, and a modelled or photogrammetry set can replace each component without touching the stack logic.
 - No payments, order tracking or back office. An order exists only as the
   WhatsApp message the customer sends.
 - English only for now. Strings and layout (logical properties, `dir` from
