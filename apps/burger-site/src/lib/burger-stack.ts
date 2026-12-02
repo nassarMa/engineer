@@ -25,10 +25,15 @@ export type IngredientKind =
   | "egg"
   | "mayo";
 
+/**
+ * Heights measured from the Blender assets (burger.py): bun bottom 0.38, patty
+ * 0.19 pressed 0.035 into the crumb, cheese 0.03, bun top 0.52 pressed 0.025
+ * onto the cheese. Procedural fallbacks share these numbers.
+ */
 export const INGREDIENT_GEOMETRY: Record<IngredientKind, { height: number; sink: number }> = {
-  "bun-bottom": { height: 0.39, sink: 0 },
-  patty: { height: 0.22, sink: 0.01 },
-  cheese: { height: 0.035, sink: 0.0 },
+  "bun-bottom": { height: 0.38, sink: 0 },
+  patty: { height: 0.19, sink: 0.035 },
+  cheese: { height: 0.03, sink: 0.0 },
   bacon: { height: 0.075, sink: 0.01 },
   egg: { height: 0.06, sink: 0.0 },
   pickle: { height: 0.055, sink: 0.0 },
@@ -37,7 +42,7 @@ export const INGREDIENT_GEOMETRY: Record<IngredientKind, { height: number; sink:
   jalapeno: { height: 0.08, sink: 0.01 },
   lettuce: { height: 0.11, sink: 0.02 },
   mayo: { height: 0.065, sink: 0.0 },
-  "bun-top": { height: 0.72, sink: 0.03 },
+  "bun-top": { height: 0.52, sink: 0.025 },
 };
 
 export type BunVariant = "brioche" | "potato" | "rustic";
