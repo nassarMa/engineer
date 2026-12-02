@@ -27,12 +27,13 @@ export function hasModel(kind: IngredientKind, variant?: BunVariant): boolean {
 }
 
 export function preloadModels() {
-  for (const url of Object.values(MODELS)) if (url) useGLTF.preload(url, true, true);
+  // draco=false: the assets use meshopt, which drei decodes locally; Draco would reference a CDN decoder.
+  for (const url of Object.values(MODELS)) if (url) useGLTF.preload(url, false, true);
 }
 
 /** Renders one GLB; the scene is cloned so several instances (two patties) can coexist. */
 export function GltfIngredient({ url, seed = 0 }: { url: string; seed?: number }) {
-  const gltf = useGLTF(url, true, true);
+  const gltf = useGLTF(url, false, true);
   const scene = useMemo(() => {
     const s = gltf.scene.clone(true);
     s.traverse((o) => {

@@ -116,3 +116,20 @@ because a 0.6 subsurface weight washed out the orange. Fix: saturated
 American-cheese orange, subsurface 0.22 with an orange radius, deeper fold
 over the patty edge, slight pooling toward the centre.
 
+## Phase 4: assembled cheeseburger
+
+Iteration 1 (bun bottom, patty, cheese, bun top; patty sunk 0.035 into the
+crumb, bun top sunk 0.06): the patty and cheese gloss read well, but the bun
+dome was too tall and hemispherical, its flat underside clipped the cheese so
+only two corners showed, the crust was pale caramel (subsurface and coat
+washing out the ramp) and the 1.66-wide slice barely overhung a 1.06 patty.
+Fixes queued: flatter crown (height 0.52, cubic falloff) with a deeper tuck
+under the rim, richer crust ramp with saturation, subsurface 0.05 and coat
+0.3, cheese 1.92 wide with a deeper fold, bun resting on the cheese instead of
+sinking through it.
+
+Pipeline proof: `bake_export.py` baked colour, roughness and tangent normals
+for the patty at 512 px and exported a 2.3 MB GLB; `compress.sh` (meshopt,
+WebP) brought it to 460 KB with 33.6 k vertices. Draco is disabled on the
+loader so no CDN decoder is fetched at runtime.
+
