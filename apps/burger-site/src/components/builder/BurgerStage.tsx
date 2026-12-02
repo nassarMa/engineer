@@ -24,7 +24,7 @@ export function BurgerStage({ stack, exploded = false, className = "", onLayout 
   const stageRef = useRef<HTMLDivElement>(null);
   const nodes = useRef(new Map<string, HTMLImageElement>());
   const lastPos = useRef(new Map<string, PlacedLayer>());
-  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [size, setSize] = useState({ w: 0, h: 0, padTop: 0, padLeft: 0 });
   const firstRun = useRef(true);
 
   // Layers that left the stack but are still animating out. Derived during
@@ -48,7 +48,11 @@ export function BurgerStage({ stack, exploded = false, className = "", onLayout 
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
-      setSize((s) => (s.w === width && s.h === height ? s : { w: width, h: height }));
+      // Content box for sizing; absolute children start at the padding edge, so keep the padding too.
+      const cs = getComputedStyle(el);
+      const padTop = parseFloat(cs.paddingTop) || 0;
+      const padLeft = parseFloat(cs.paddingLeft) || 0;
+      setSize((s) => (s.w === width && s.h === height && s.padTop === padTop && s.padLeft === padLeft ? s : { w: width, h: height, padTop, padLeft }));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -65,8 +69,10 @@ export function BurgerStage({ stack, exploded = false, className = "", onLayout 
   const layout = useMemo(() => {
     if (!size.w || !size.h) return null;
     const bunWidth = Math.min(size.w * 0.7, 760, size.h * 1.05);
-    const baseY = size.h - Math.max(20, size.h * 0.08);
-    return layoutStack(stack, { stageWidth: size.w, baseY, bunWidth, gap: exploded ? 46 : 0, maxHeight: size.h * 0.86 });
+    const baseY = size.h - Math.max(16, size.h * 0.06);
+    const l = layoutStack(stack, { stageWidth: size.w, baseY, bunWidth, gap: exploded ? 46 : 0, maxHeight: size.h * 0.9 });
+    const { padTop, padLeft } = size;
+    return padTop || padLeft ? { ...l, top: l.top + padTop, layers: l.layers.map((p) => ({ ...p, x: p.x + padLeft, y: p.y + padTop })) } : l;
   }, [stack, size, exploded]);
 
   useEffect(() => {

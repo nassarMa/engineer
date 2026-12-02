@@ -89,13 +89,8 @@ export function Builder() {
               className="pointer-events-none absolute inset-x-[12%] top-[12%] bottom-[10%] rounded-full blur-3xl"
               style={{ background: "radial-gradient(ellipse at center, rgba(242,84,27,0.22) 0%, rgba(242,84,27,0) 70%)" }}
             />
-            <div className="absolute inset-x-4 top-2 flex items-start justify-between lg:hidden">
-              <div>
-                <h1 className="display text-[28px] leading-none text-cream-50">{t.builder.title}</h1>
-                <p className="mt-1 text-xs text-muted">{t.builder.intro}</p>
-              </div>
-            </div>
-            <BurgerStage stack={stack} exploded={exploded} className="h-full w-full pt-12 lg:pt-0" />
+            <h1 className="display absolute start-4 top-2 text-[26px] leading-none text-cream-50 lg:hidden">{t.builder.title}</h1>
+            <BurgerStage stack={stack} exploded={exploded} className="h-full w-full pt-12 pb-12 lg:pt-0 lg:pb-0" />
             <div className="pointer-events-auto absolute inset-x-4 bottom-2 flex items-center justify-between gap-2 lg:hidden">{toolbar}</div>
           </div>
         </div>
@@ -103,6 +98,7 @@ export function Builder() {
 
         {/* Controls */}
         <aside aria-label={t.builder.controlsLabel} className="flex flex-col gap-6 pb-32 pt-2 lg:pb-8 lg:pt-0">
+          <p className="text-sm text-muted lg:hidden">{t.builder.intro}</p>
           {/* Bun */}
           <fieldset>
             <legend className="mb-2 text-sm font-medium text-muted">{bunGroup.name}</legend>
