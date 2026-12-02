@@ -32,6 +32,14 @@ fast, clever work.
      spacing, color, icons, copy, type, layout, details, visuals and motion
      in that order. Use `frontend-ui-engineering` for building a UI from
      scratch; use `unslop` for making an existing one look designed.
+   - The user shares a reel, short or clip to learn from: `research` skill,
+     video route (`scripts/watch-video.sh`), then research every tool it
+     names from primary sources before adopting anything.
+   - Setting up Claude Code automations for a repo: the
+     `claude-automation-recommender` skill (run by `onboard-repo`).
+   - The session had corrections or friction, or the user says "retro" /
+     "learn from this": the `skill-retro` skill. Skills change only through
+     a reviewed diff, never silently.
 3. **Use the specialists** in `.claude/agents/` for focused work:
    - `architect` – designs systems, compares approaches, writes design docs.
    - `implementer` – writes production code that matches the target repo.
@@ -108,5 +116,8 @@ fast, clever work.
   OpenAI images, Higgsfield) only if one is connected; none is declared
   here, so show the prompt and ask before every paid generation, and never
   send a private page or screenshot to one without the user's say-so.
+- Token-saving and memory add-ons: Headroom is opt-in on a desktop
+  (`scripts/headroom-claude.sh`). Don't install OmniRoute or Claude-Mem
+  here; see `docs/designs/2026-11-04-claude-code-addons.md`.
 - Repos the agent works on are listed in `docs/repos/README.md`, with one
   knowledge file per repo.
