@@ -73,11 +73,13 @@ export function buildBrain(reading: RepoReading): Brain {
   const get = (path: string) => files.get(path) ?? "";
   const under = (dir: string) => [...files.keys()].filter((p) => p.startsWith(`${dir}/`)).sort();
 
+  // Every sync script writes a `.claude/<source>.manifest` listing what it vendored.
   const manifest = new Set(
-    get(".claude/agent-skills.manifest")
-      .split("\n")
+    [...files.keys()]
+      .filter((p) => /^\.claude\/[^/]+\.manifest$/.test(p))
+      .flatMap((p) => get(p).split("\n"))
       .map((l) => l.trim())
-      .filter(Boolean),
+      .filter((l) => l && !l.startsWith("#")),
   );
   const vendored = (path: string) => [...manifest].some((entry) => path === entry || path.startsWith(`${entry}/`));
 

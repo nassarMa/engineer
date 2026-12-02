@@ -38,6 +38,7 @@ reach for it.
 | `graphify` (local, `scripts/graphify-mcp.sh`) | Query a repo's knowledge graph: `query_graph`, `get_neighbors`, `shortest_path`, `god_nodes`, PR impact | Understanding an unfamiliar codebase; needs `graphifyy[mcp]` installed and `GRAPHIFY_GRAPH` pointing at a built `graph.json` |
 | Vercel CLI (`scripts/vercel.sh`, needs `VERCEL_TOKEN`) | Deploy previews/production, logs, env vars, rollback | Shipping a web app; via the `deploy-vercel` skill |
 | Vercel connector (claude.ai, optional) | Read-only: projects, deployments, build events, docs search | Inspecting deployments in chat without a token |
+| Image generation MCP (fal, Replicate, OpenAI images, Higgsfield; optional, none declared) | Generate a hero scene or object for a landing page | Only inside the `unslop` skill, only if the user connects one; show the prompt and ask before every paid generation |
 | `playwright` (local, `scripts/playwright-mcp.sh`) | Headless browser: navigate, snapshot, click, fill forms, screenshots, console and network logs | Verifying a web UI change in a real browser, reproducing a frontend bug, reading pages that need JavaScript, end-to-end checks |
 
 ### Playwright notes

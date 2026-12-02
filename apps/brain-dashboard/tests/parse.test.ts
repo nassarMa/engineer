@@ -41,6 +41,8 @@ const sample: Record<string, string> = {
   ".claude/commands/ship.md": "---\ndescription: Ship it\n---\nRun code-reviewer and security-and-hardening.\n",
   ".claude/references/definition-of-done.md": "# Definition of Done\n\nThe bar.\n",
   ".claude/agent-skills.manifest": ".claude/skills/test-driven-development\n.claude/skills/security-and-hardening\n.claude/skills/browser-testing-with-devtools\n.claude/agents/code-reviewer.md\n",
+  ".claude/unslop.manifest": ".claude/skills/unslop\n.claude/references/LICENSE-unslop\n# heydamir/unslop @ 620163e - vendored by scripts/sync-unslop.sh\n",
+  ".claude/skills/unslop/SKILL.md": "---\nname: unslop\ndescription: Turns AI-looking UI into a designed interface.\n---\n# Unslop\n",
   ".claude/settings.json": JSON.stringify({ permissions: { allow: ["Bash(ls:*)"], deny: ["Bash(git push --force:*)"] } }),
   ".mcp.json": JSON.stringify({ mcpServers: { exa: { type: "http", url: "https://mcp.exa.ai/mcp" }, playwright: { command: "bash", args: ["scripts/playwright-mcp.sh"] } } }),
   "scripts/playwright-mcp.sh": "#!/usr/bin/env bash\n# Launch the Playwright MCP server. Headless.\nset -e\n",
@@ -90,7 +92,7 @@ describe("front matter and mentions", () => {
 describe("brain model", () => {
   const brain = buildBrain(reading());
   it("separates own pieces from vendored ones using the manifest", () => {
-    expect(brain.skills.map((s) => `${s.name}:${s.origin}`).sort()).toEqual(["browser-testing-with-devtools:vendored", "implement-task:own", "security-and-hardening:vendored", "test-driven-development:vendored"]);
+    expect(brain.skills.map((s) => `${s.name}:${s.origin}`).sort()).toEqual(["browser-testing-with-devtools:vendored", "implement-task:own", "security-and-hardening:vendored", "test-driven-development:vendored", "unslop:vendored"]);
     expect(brain.agents.find((a) => a.name === "code-reviewer")?.origin).toBe("vendored");
     expect(brain.agents.find((a) => a.name === "architect")?.tools).toEqual(["Read", "Grep"]);
   });
@@ -150,7 +152,7 @@ describe("health checks", () => {
 describe("stages", () => {
   it("places skills, agents and tools on the steps of the route", () => {
     const stages = buildStages(buildBrain(reading()));
-    expect(stages.find((s) => s.id === "build")?.skills).toEqual(["implement-task", "test-driven-development"]);
+    expect(stages.find((s) => s.id === "build")?.skills).toEqual(["implement-task", "test-driven-development", "unslop"]);
     expect(stages.find((s) => s.id === "review")?.agents).toEqual(["code-reviewer"]);
     expect(stages.find((s) => s.id === "ship")?.tools).toEqual(["vercel.sh"]);
   });
