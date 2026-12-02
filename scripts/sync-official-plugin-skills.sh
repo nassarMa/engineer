@@ -16,7 +16,7 @@ set -euo pipefail
 
 REPO="https://github.com/anthropics/claude-plugins-official"
 REF="${1:-fa4eb54}"   # 2026-11-03
-PLUGINS=(claude-code-setup)
+PLUGINS=(claude-code-setup frontend-design)
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT

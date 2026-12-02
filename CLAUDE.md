@@ -32,6 +32,20 @@ fast, clever work.
      spacing, color, icons, copy, type, layout, details, visuals and motion
      in that order. Use `frontend-ui-engineering` for building a UI from
      scratch; use `unslop` for making an existing one look designed.
+   - A storefront, menu or marketing site (landing page, product pages,
+     cart, animated hero): pick skills by the job, in this order. Flow first
+     with `ux-interaction-design`; look with `frontend-design`; build with
+     `frontend-ui-engineering`, `vercel-react-best-practices` and
+     `vercel-composition-patterns`; commerce logic (options, cart, exact
+     money, WhatsApp hand-off) with `ecommerce-storefront`; motion with the
+     `gsap-*` skills (`gsap-core` first, then `gsap-timeline`,
+     `gsap-scrolltrigger`, `gsap-react`, `gsap-performance`; `gsap-plugins`
+     for SplitText, Flip and friends); imagery with
+     `asset-direction-and-images`; 3D only after `webgl-3d` says it is
+     genuinely needed; responsive and accessibility review with
+     `web-design-guidelines` plus `.claude/references/accessibility-checklist.md`;
+     and verify everything in a real browser with `visual-qa-playwright`
+     before calling it done.
    - The user shares a reel, short or clip to learn from: `research` skill,
      video route (`scripts/watch-video.sh`), then research every tool it
      names from primary sources before adopting anything.
@@ -62,7 +76,15 @@ fast, clever work.
    `/review` → `/ship`. Refresh with `scripts/sync-agent-skills.sh`.
    The `unslop` skill is vendored the same way from heydamir/unslop
    (CC BY 4.0, credit stays in the skill and in every story video);
-   refresh with `scripts/sync-unslop.sh`.
+   refresh with `scripts/sync-unslop.sh`. Also vendored, each with its own
+   pinned sync script and `.claude/<source>.manifest`: `frontend-design` and
+   `claude-automation-recommender` from Anthropic's official plugins
+   (`scripts/sync-official-plugin-skills.sh`), the eight official `gsap-*`
+   skills from greensock/gsap-skills (`scripts/sync-gsap-skills.sh`), and
+   `vercel-react-best-practices`, `vercel-composition-patterns` and
+   `web-design-guidelines` from vercel-labs/agent-skills
+   (`scripts/sync-vercel-skills.sh`). Vendored files are never edited by
+   hand; our rules about them live here.
 4. **Prove it works.** Run the target repo's own build, lint, typecheck, and
    tests. For bug fixes, reproduce the failure first, then show it passing.
    Never claim success you didn't verify; report failures with their output.
