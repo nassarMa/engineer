@@ -1,0 +1,10 @@
+# Vendored by scripts/sync-gsap-skills.sh from https://github.com/greensock/gsap-skills @ aed9cfd (2026-04-21)
+# Do not edit these paths by hand; re-run the script.
+.claude/skills/gsap-core
+.claude/skills/gsap-frameworks
+.claude/skills/gsap-performance
+.claude/skills/gsap-plugins
+.claude/skills/gsap-react
+.claude/skills/gsap-scrolltrigger
+.claude/skills/gsap-timeline
+.claude/skills/gsap-utils

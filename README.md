@@ -10,12 +10,12 @@ repo, tests, reviews, and ships.
 |------|------------|
 | `CLAUDE.md` | The agent's operating manual: process and engineering standards |
 | `.claude/agents/` | Specialists: `architect`, `implementer`, `researcher`, plus `code-reviewer`, `test-engineer`, `security-auditor`, `web-performance-auditor` from agent-skills |
-| `.claude/skills/` | Our workflows (`design-solution`, `implement-task`, `onboard-repo`, `research`, `codebase-graph`, `deploy-vercel`, `skill-retro`) plus the 25 engineering-process skills vendored from [agent-skills](https://github.com/addyosmani/agent-skills), `claude-automation-recommender` from Anthropic's [claude-code-setup](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-code-setup) plugin, and `unslop` from [heydamir/unslop](https://github.com/heydamir/unslop) to turn AI-looking UI into a designed one |
+| `.claude/skills/` | Our workflows (`design-solution`, `implement-task`, `onboard-repo`, `research`, `codebase-graph`, `deploy-vercel`, `skill-retro`, `ux-interaction-design`, `ecommerce-storefront`, `visual-qa-playwright`, `asset-direction-and-images`, `webgl-3d`) plus vendored packs: the 25 engineering-process skills from [agent-skills](https://github.com/addyosmani/agent-skills), `frontend-design` and `claude-automation-recommender` from Anthropic's [official plugins](https://github.com/anthropics/claude-plugins-official), the eight `gsap-*` skills from [greensock/gsap-skills](https://github.com/greensock/gsap-skills), `vercel-react-best-practices`, `vercel-composition-patterns` and `web-design-guidelines` from [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills), and `unslop` from [heydamir/unslop](https://github.com/heydamir/unslop) |
 | `.claude/commands/` | Lifecycle commands from agent-skills: `/spec` `/plan` `/build` `/test` `/constraints` `/review` `/webperf` `/code-simplify` `/ship` |
 | `.claude/references/` | Shared checklists (definition of done, testing, security, performance, accessibility, observability, orchestration) |
 | `.claude/settings.json` | Permission allow/deny rules |
 | `.mcp.json` | External tools (MCP servers): Exa search, Playwright browser, graphify graph |
-| `scripts/` | Helper scripts: Vercel CLI wrapper, Playwright and graphify MCP launchers, graphify build, video watcher, Headroom launcher, skill syncs (agent-skills, unslop) |
+| `scripts/` | Helper scripts: Vercel CLI wrapper, Playwright and graphify MCP launchers, graphify build, video watcher, Headroom launcher, skill syncs (agent-skills, official plugins, gsap, vercel, unslop) |
 | `templates/` | Design doc and repo-notes templates |
 | `docs/designs/` | Designs the agent has produced |
 | `docs/repos/` | What the agent knows about each connected repo |
@@ -32,6 +32,7 @@ Open a Claude Code session in this repo and describe the problem, e.g.:
 - "Onboard `owner/repo`." → `onboard-repo`
 - "How does library X handle retries? What are people saying about Y?" → `research`
 - "This dashboard looks AI-generated, make it look designed." → `unslop`
+- "Build a burger shop site with an animated hero, menu, cart and WhatsApp ordering." → `ux-interaction-design` → `frontend-design` → `ecommerce-storefront` → `gsap-*` → `visual-qa-playwright`
 
 ## Internet access
 

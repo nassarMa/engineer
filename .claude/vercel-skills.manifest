@@ -1,0 +1,5 @@
+# Vendored by scripts/sync-vercel-skills.sh from https://github.com/vercel-labs/agent-skills @ 5a37a63 (2026-11-20)
+# Skills: react-best-practices composition-patterns web-design-guidelines. Do not edit these paths by hand; re-run the script.
+.claude/skills/vercel-react-best-practices
+.claude/skills/vercel-composition-patterns
+.claude/skills/web-design-guidelines
