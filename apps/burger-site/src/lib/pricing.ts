@@ -16,6 +16,7 @@ export type ValidationError =
   | { code: "too-few"; groupId: string; groupName: string; min: number }
   | { code: "too-many"; groupId: string; groupName: string; max: number }
   | { code: "single-choice"; groupId: string; groupName: string }
+  | { code: "count-range"; groupId: string; groupName: string; optionId: string; min: number; max: number }
   | { code: "quantity"; min: number; max: number }
   | { code: "note-too-long"; max: number };
 
@@ -52,6 +53,19 @@ export function validateSelection(product: Product, options: SelectedOption[]): 
 
   for (const group of product.optionGroups) {
     const chosen = byGroup.get(group.id) ?? [];
+    if (group.type === "count") {
+      for (const choice of options.filter((o) => o.groupId === group.id)) {
+        const option = findOption(group, choice.optionId);
+        if (!option) continue;
+        const q = choice.quantity ?? 1;
+        const min = option.min ?? group.min ?? 0;
+        const max = option.max ?? group.max ?? 1;
+        if (!Number.isInteger(q) || q < min || q > max) {
+          errors.push({ code: "count-range", groupId: group.id, groupName: group.name, optionId: option.id, min, max });
+        }
+      }
+      continue;
+    }
     if (group.type === "single") {
       if (chosen.length > 1) errors.push({ code: "single-choice", groupId: group.id, groupName: group.name });
       if (group.required && chosen.length === 0) {
@@ -74,6 +88,10 @@ export function unitPrice(product: Product, options: SelectedOption[]): Money {
     const group = product.optionGroups.find((g) => g.id === choice.groupId);
     const option = group ? findOption(group, choice.optionId) : undefined;
     if (!group || !option) throw new Error(`Unknown option ${choice.groupId}/${choice.optionId} on ${product.id}`);
+    if (group.type === "count") {
+      const charged = Math.max(0, (choice.quantity ?? 1) - (option.included ?? 0));
+      return sum + charged * option.priceDelta;
+    }
     return sum + option.priceDelta;
   }, product.basePrice);
 }
@@ -108,6 +126,15 @@ export function defaultSelection(product: Product): SelectedOption[] {
   const selection: SelectedOption[] = [];
   for (const group of product.optionGroups) {
     const defaults = group.options.filter((o) => o.default && o.available !== false);
+    if (group.type === "count") {
+      for (const o of group.options) {
+        if (o.available === false) continue;
+        const included = o.included ?? 0;
+        const min = o.min ?? group.min ?? 0;
+        selection.push({ groupId: group.id, optionId: o.id, quantity: Math.max(min, included) });
+      }
+      continue;
+    }
     if (group.type === "single") {
       const pick = defaults[0] ?? (group.required ? group.options.find((o) => o.available !== false) : undefined);
       if (pick) selection.push({ groupId: group.id, optionId: pick.id });
@@ -126,6 +153,16 @@ export function describeSelection(product: Product, options: SelectedOption[]): 
     for (const choice of chosen) {
       const option = findOption(group, choice.optionId);
       if (!option) continue;
+      if (group.type === "count") {
+        const q = choice.quantity ?? 1;
+        const included = option.included ?? 0;
+        if (q === included) continue;
+        if (option.countNames?.[q]) words.push(option.countNames[q]);
+        else if (q === 0) words.push(`No ${option.name.toLowerCase()}`);
+        else if (included > 0) words.push(`Extra ${option.name.toLowerCase()}${q - included > 1 ? ` x${q - included}` : ""}`);
+        else words.push(`${option.name}${q > 1 ? ` x${q}` : ""}`);
+        continue;
+      }
       if (group.type === "single" && option.default && option.priceDelta === 0) continue;
       words.push(option.name);
     }

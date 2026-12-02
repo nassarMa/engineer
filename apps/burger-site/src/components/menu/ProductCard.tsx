@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { t } from "@/content/en";
 import type { Product } from "@/lib/types";
 import { useUi } from "@/store/ui-store";
@@ -10,14 +11,10 @@ import { IconPlus } from "../ui/Icons";
 export function ProductCard({ product, large = false, priority = false }: { product: Product; large?: boolean; priority?: boolean }) {
   const openProduct = useUi((s) => s.openProduct);
   const hasOptions = product.optionGroups.some((g) => g.options.some((o) => o.priceDelta !== 0));
-  return (
-    <button
-      type="button"
-      onClick={() => openProduct(product)}
-      disabled={!product.available}
-      aria-label={`${product.name}, ${t.menu.from} ${product.basePrice / 100}`}
-      className={`group relative flex w-full flex-col text-start ${large ? "md:col-span-2" : ""} disabled:opacity-60`}
-    >
+  const className = `group relative flex w-full flex-col text-start ${large ? "md:col-span-2" : ""} disabled:opacity-60`;
+  const label = `${product.name}, ${t.menu.from} ${product.basePrice / 100}`;
+  const body = (
+    <>
       <span
         className={`relative block w-full overflow-hidden rounded-[var(--radius-card)] bg-char-900 ${large ? "aspect-[4/3] md:aspect-[16/9]" : "aspect-[4/3]"}`}
       >
@@ -57,6 +54,18 @@ export function ProductCard({ product, large = false, priority = false }: { prod
         </span>
       </span>
       <span className="mt-1.5 text-sm text-muted">{product.tagline}</span>
+    </>
+  );
+  if (product.builder) {
+    return (
+      <Link href="/build" className={className} aria-label={label}>
+        {body}
+      </Link>
+    );
+  }
+  return (
+    <button type="button" onClick={() => openProduct(product)} disabled={!product.available} aria-label={label} className={className}>
+      {body}
     </button>
   );
 }

@@ -111,7 +111,7 @@ export function Hero() {
           {t.hero.sub}
         </p>
         <div data-copy className="flex flex-wrap items-center gap-3">
-          <Link href="/menu" className="btn btn-primary">
+          <Link href="/build" className="btn btn-primary">
             {t.hero.cta}
             <IconArrowRight width={18} height={18} />
           </Link>

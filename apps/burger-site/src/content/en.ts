@@ -5,6 +5,7 @@
  */
 export const en = {
   nav: {
+    build: "Build your burger",
     menu: "Menu",
     story: "Our story",
     visit: "Visit",
@@ -17,7 +18,7 @@ export const en = {
   hero: {
     headline: ["Smashed", "over fire"],
     sub: "Thin patties, crisp edges, buns toasted in the drippings. Ready in eleven minutes, built the way you ask.",
-    cta: "Order now",
+    cta: "Build your burger",
     secondary: "See the menu",
     scroll: "Scroll",
     ring: "Smashed over fire. Ready in eleven minutes.",
@@ -108,6 +109,26 @@ export const en = {
     emptyTitle: "Your order is empty",
     emptyBody: "Add something from the menu first.",
     numberMissing: "The restaurant's WhatsApp number is not set up yet, so this demo cannot send real orders.",
+  },
+  builder: {
+    title: "Build your burger",
+    intro: "Tap an ingredient and watch the burger change. Everything you see is what you get.",
+    bun: "Bun",
+    included: "Included",
+    removed: "Left out",
+    none: "None",
+    each: "each",
+    extra: "extra",
+    reset: "Start over",
+    exploded: "Show layers",
+    assembled: "Stack it back",
+    add: "Add to order",
+    added: "Added to your order",
+    quantity: "How many",
+    total: "Total",
+    controlsLabel: "Ingredients",
+    countLabel: (name: string, n: number) => `${name}: ${n}`,
+    demo: "Layers are cut from one photo shoot so light and angle match; your own shoot can replace them in public/images/layers.",
   },
   story: {
     title: "A counter, a flat top, one kind of fire",

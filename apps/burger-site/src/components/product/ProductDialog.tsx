@@ -7,7 +7,6 @@ import { NOTE_MAX, QUANTITY_MAX, QUANTITY_MIN, defaultSelection, unitPrice, vali
 import type { OptionGroup, Product, SelectedOption } from "@/lib/types";
 import { useCart } from "@/store/cart-store";
 import { useUi } from "@/store/ui-store";
-import { BurgerDiagram } from "./BurgerDiagram";
 import { Price, delta } from "../ui/Price";
 import { IconCheck, IconClose, IconMinus, IconPlus } from "../ui/Icons";
 
@@ -58,7 +57,6 @@ function ProductSheet({ product, onClose }: { product: Product; onClose: () => v
 
   const valid = useMemo(() => validateSelection(product, options).length === 0, [product, options]);
   const total = useMemo(() => (valid ? unitPrice(product, options) * quantity : product.basePrice * quantity), [product, options, quantity, valid]);
-  const showsDiagram = product.layers !== undefined;
 
   const choose = (group: OptionGroup, optionId: string) => {
     setErrors([]);
@@ -114,11 +112,6 @@ function ProductSheet({ product, onClose }: { product: Product; onClose: () => v
             <div className="photo-blend-soft absolute inset-0 overflow-hidden">
               <Image src={product.image.src} alt={product.image.alt} fill sizes="(max-width: 768px) 100vw, 40vw" className="object-cover" style={{ objectPosition: product.image.position }} />
             </div>
-            {showsDiagram ? (
-              <div className="pointer-events-none absolute bottom-2 end-2 h-24 w-24 text-cream-50 md:bottom-4 md:end-4 md:h-32 md:w-32">
-                <BurgerDiagram product={product} options={options} className="h-full w-full drop-shadow-[0_10px_20px_rgba(0,0,0,0.6)]" />
-              </div>
-            ) : null}
           </div>
           <h2 id="product-title" className="display text-[40px] leading-none md:mt-4 md:text-[56px]">
             {product.name}

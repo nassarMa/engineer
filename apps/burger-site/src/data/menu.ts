@@ -6,6 +6,7 @@
  * They are placeholders for the real restaurant's own photography.
  */
 import type { BurgerLayer, Category, OptionGroup, Product } from "@/lib/types";
+import { builderProduct } from "./builder";
 
 export const categories: Category[] = [
   { id: "signature", name: "Signature", description: "The ones people cross town for" },
@@ -152,6 +153,9 @@ const comboBurger: OptionGroup = {
 const comboDrink: OptionGroup = { ...drinkFlavour, id: "drink", name: "Drink" };
 
 export const products: Product[] = [
+  /* Build your own: the interactive configurator (src/data/builder.ts) */
+  { ...builderProduct, builder: true },
+
   /* Signature */
   {
     id: "ember-smash",

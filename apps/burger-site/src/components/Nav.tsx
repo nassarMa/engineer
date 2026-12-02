@@ -10,6 +10,7 @@ import { useUi } from "@/store/ui-store";
 import { IconBag, IconClose, IconFlame, IconMenu } from "./ui/Icons";
 
 const links = [
+  { href: "/build", label: t.nav.build },
   { href: "/menu", label: t.nav.menu },
   { href: "/#story", label: t.nav.story },
   { href: "/#visit", label: t.nav.visit },

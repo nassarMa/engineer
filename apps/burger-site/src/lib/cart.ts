@@ -4,7 +4,7 @@ import { NOTE_MAX, QUANTITY_MAX, QUANTITY_MIN, validateSelection, type Validatio
 /** Stable key: same product, same options (order-independent), same note -> same line. */
 export function lineKey(productId: string, options: SelectedOption[], note?: string): string {
   const opts = [...options]
-    .map((o) => `${o.groupId}=${o.optionId}`)
+    .map((o) => `${o.groupId}=${o.optionId}${o.quantity !== undefined ? `*${o.quantity}` : ""}`)
     .sort()
     .join("&");
   const n = (note ?? "").trim();

@@ -22,6 +22,30 @@ number that reaches nobody:
 NEXT_PUBLIC_WHATSAPP_NUMBER=15551234567
 ```
 
+## Build Your Burger
+
+`/build` is the centre of the site: a photographic burger assembled from
+separate ingredient layers that reacts to every choice. Add a patty and a
+second cooked patty drops in with its own cheese; remove lettuce and the stack
+closes the gap; switch the bun and both bun images change; "Show layers"
+explodes the stack. One configuration (`SelectedOption[]` with quantities)
+drives the picture, the live price, the cart line and the WhatsApp message,
+so the visual and the order can never disagree.
+
+- Product and option groups: `src/data/builder.ts` (quantity-based `count`
+  groups with `included` units, so default ingredients are never charged twice).
+- Layer assets: `public/images/layers/*.webp`, described by
+  `src/data/layers.json` (size, centre line, structural band, overlap).
+- Stacking and layout: `src/lib/burger-stack.ts` (tested in
+  `burger-stack.test.ts`). Renderer: `src/components/builder/BurgerStage.tsx`
+  (GSAP, transform and opacity only, reduced motion respected).
+
+The layers were cut from one photo shoot (Jonathan Borba, Pexels), so camera,
+scale and light match across ingredients. The extraction pipeline lives
+outside the app; to replace the set, export layers with the same manifest
+fields. Ingredients without a coherent layer (pickles, egg, jalapeño) are
+deliberately not offered in the builder.
+
 ## Where to edit things
 
 | What | File |
@@ -42,9 +66,10 @@ product with `layers` gets the side-view burger diagram in its dialog.
 | `/` (`src/app/page.tsx`) | Hero, signature showcase, menu preview, story band, visit, footer |
 | `/menu` (`MenuBrowser`) | Full menu with a sticky category bar |
 | `/checkout` (`Checkout`) | Pickup or delivery, contact details, summary, WhatsApp hand-off and confirmation |
+| `/build` (`Builder`, `BurgerStage`) | The interactive burger: layered photographic renderer with live price, reset, exploded view, add to order |
 | `Hero` | Entrance timeline (type, burger, details) and scroll parallax |
 | `Showcase` | Featured burgers: slide transition, accent cross-fade, swipe, arrows, keyboard |
-| `ProductDialog` + `BurgerDiagram` | Customization with live price and a diagram that redraws per choice |
+| `ProductDialog` | Option dialog for the rest of the menu (sides, drinks, combos, signature burgers) with live price |
 | `CartDrawer`, `Toast`, `Nav` | Cart with quantity, remove with undo, totals; badge; mobile menu |
 | `src/lib/pricing.ts`, `cart.ts`, `order-message.ts`, `whatsapp.ts` | Pure logic with unit tests in `src/lib/pricing.test.ts` |
 | `src/store/cart-store.ts` | Cart state persisted to `localStorage`, pruned against the catalog on load |
@@ -70,7 +95,7 @@ product with `layers` gets the side-view burger diagram in its dialog.
   restaurant needs one consistent shoot: each signature burger at the same
   angle and light, a hero burger, fries, drinks (the current drink image is a
   soft-focus crop), and ideally cut-out layers for a richer hero.
-- The burger diagram is a flat illustration, not a photo of the configured burger.
+- The builder covers one product; the signature burgers still use the option dialog. Mapping them to builder presets is the natural next step.
 - No payments, order tracking or back office. An order exists only as the
   WhatsApp message the customer sends.
 - English only for now. Strings and layout (logical properties, `dir` from

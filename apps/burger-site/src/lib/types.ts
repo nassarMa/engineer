@@ -14,12 +14,24 @@ export type OptionChoice = {
   removeLayer?: BurgerLayer;
   /** Number of patties this choice sets in the diagram. */
   patties?: 1 | 2 | 3;
+  /** count groups: units included in the base price (default 0). */
+  included?: number;
+  /** count groups: allowed quantity range for this option (defaults to the group's min/max). */
+  min?: number;
+  max?: number;
+  /** count groups: names per quantity, e.g. ["No patty", "Single", "Double", "Triple"]. */
+  countNames?: string[];
 };
 
 export type OptionGroup = {
   id: string;
   name: string;
-  type: "single" | "multiple";
+  /**
+   * single: exactly one choice (radio). multiple: any subset (checkboxes).
+   * count: each option carries a quantity between min and max; `included`
+   * units are part of the base price and only units above it are charged.
+   */
+  type: "single" | "multiple" | "count";
   required: boolean;
   min?: number;
   max?: number;
@@ -58,6 +70,8 @@ export type Product = {
   tags?: ("new" | "bestseller" | "spicy" | "vegetarian")[];
   available: boolean;
   featured?: boolean;
+  /** Opens the interactive builder instead of the option dialog. */
+  builder?: boolean;
 };
 
 export type ProductImage = {
@@ -77,7 +91,8 @@ export type Category = {
   description: string;
 };
 
-export type SelectedOption = { groupId: string; optionId: string };
+/** A chosen option. `quantity` is only used by count groups (default 1). */
+export type SelectedOption = { groupId: string; optionId: string; quantity?: number };
 
 export type CartLine = {
   /** Deterministic hash of product, options and note, so equal choices merge. */
