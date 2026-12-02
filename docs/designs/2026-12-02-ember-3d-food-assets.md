@@ -1,0 +1,104 @@
+# Ember burger: photoreal food assets for the configurator
+
+- **Status:** In progress (Phase 3 asset proof)
+- **Date:** 2026-12-02
+- **Scope:** `apps/burger-site`, the `/build` configurator only. No other pages change.
+
+## Tool audit (verified, not assumed)
+
+| Asked for | Found | Evidence |
+|-----------|-------|----------|
+| Blender MCP | Not configured | `.mcp.json` declares `exa`, `playwright`, `graphify` only |
+| Blender modelling skill | None in the brain | `.claude/skills` has no blender skill |
+| Blender itself | No binary; the official `bpy` module (Blender 5.1 as a Python module) is on PyPI for this Python 3.13 and is being installed into a throwaway venv | `which blender` empty; `pip download bpy` lists 5.1.0 to 5.3.0 |
+| Frontend Design skill | Yes | `.claude/skills/frontend-design` |
+| GSAP official skills | Yes, eight | `.claude/skills/gsap-*` |
+| React Best Practices skill | Yes | `.claude/skills/vercel-react-best-practices` |
+| Three.js / R3F skill | Our `webgl-3d` skill; no vendored Three.js pack | `.claude/skills/webgl-3d` |
+| Playwright | Node module on the machine plus the `playwright` MCP server | used for every QA pass so far |
+| glTF-Transform | CLI 4.5.1 through `npx` | `npx @gltf-transform/cli@4 --version` |
+| Reference screenshot and screen recording | **Not received**: the brief mentions them but no files arrived with the message | The photography reference used instead is the Jonathan Borba studio shoot already in `public/images/menu` (dark table, one warm key, three-quarter angle) |
+
+No paid generation API will be called; nothing is deployed without approval.
+
+## Phase 1: what the burger is today
+
+- **Technique:** real-time 3D, React Three Fiber. Every ingredient is a React
+  component with analytic geometry: lathed bun domes, cylinders for patty,
+  tomato, pickles and egg white, planes for cheese and bacon, tori for onion
+  and jalapeño rings, displaced circles for lettuce
+  (`src/components/builder/three/Ingredients.tsx`).
+- **Textures:** all procedural, drawn on 2D canvases at runtime (noise,
+  speckles, gradients) and used as colour maps; bump maps are derived from the
+  same canvases. There are no measured albedo, normal or roughness maps and no
+  subsurface scattering (`textures.ts`; zero `normalMap`/`roughnessMap` uses).
+- **Lighting:** one shadow-casting directional key, a fill, a warm spot rim, a
+  hemisphere light and a small three-Lightformer environment; soft shadows and
+  contact shadows; ACES tone mapping (`BurgerScene.tsx`).
+- **Exploded view:** a constant gap added between layers in `layoutStack`
+  (`EXPLODE_GAP = 0.3` bun radii); layers tween on the y axis.
+- **Why it reads as artificial:**
+  1. Surfaces are mathematically smooth with painted-on detail. Real food has
+     geometric micro-relief (mince grain, crust bubbles, crumb) that catches
+     light; a bump map on a perfect cylinder cannot fake a lacy smashed edge.
+  2. Materials lack subsurface scattering, so bread, cheese and tomato look
+     like painted plastic rather than translucent organic matter.
+  3. Colour is uniform noise rather than the varied, high-frequency albedo of
+     seared meat or egg-washed brioche; roughness is nearly constant per
+     ingredient, so there are no wet highlights next to matte crust.
+  4. Proportions are close (patty 0.22, bun 0.72 of a bun radius) but
+     compression is absent: layers sit on each other without deforming, which
+     is why they feel stacked rather than assembled.
+  5. The lighting is plausible but generic; without an HDRI the specular
+     reflections are flat.
+- **What can be preserved:** the configuration model and step logic
+  (`burger-stack.ts`, `builder.ts`, tests), the scene container with camera,
+  drag and drop, enter/exit animation and the exploded gap, the tray UI, and
+  pricing, cart and order code. Only the ingredient components and their
+  materials need replacing, and the stack heights need re-measuring per asset.
+
+## Phase 2: rendering strategy
+
+| | A. Photoreal 2.5D compositing | B. Blender assets in React Three Fiber |
+|---|---|---|
+| Visual quality | Can be photoreal per sprite (offline render with SSS and HDRI), but one fixed camera per set; the assembled burger is a stack of flat cards, so parallax, turning and the top-down build view are lost or need a second sprite set | Photoreal depends on asset quality; offline-baked albedo, roughness and normal maps carry most of the realism; real SSS is approximated at runtime |
+| Interaction fit | Drag-off and drop work; turning the burger does not; the current build view (look into the open burger) and finish view (three-quarter) need two renders of every ingredient, kept in register | Everything already built keeps working: orbit, two views, drag and drop, exploded gap, enter/exit tweens |
+| Development complexity | New compositor, two sprite sets, careful band metadata again; discards the working R3F scene | Asset pipeline (model, shade, bake, export, compress) is new; runtime changes are confined to swapping components |
+| Mobile performance | Lowest: a dozen WebP images | Good if disciplined: compressed GLBs, baked textures, no real-time SSS, capped DPR, demand frame loop |
+| Risk | Visual seams between sprites, no depth, hard to make "assembly" believable | Asset quality is the whole bet; a mediocre model looks worse than a good photo |
+
+**Recommendation: B**, because the codebase is already an R3F scene with the
+interaction layer the brief requires (turn, look into the open burger, drag
+off, explode), and only the food needs to change. 2.5D would throw that away
+for a format that cannot turn or be looked into. The condition is asset-first:
+prove one patty, then bun and cheese, then one assembled burger, and only then
+touch the interface.
+
+Pipeline: model and shade in Blender (headless `bpy`), render for evaluation,
+bake colour, roughness and normal maps, export GLB, compress with
+glTF-Transform (Draco or Meshopt geometry, WebP or KTX2 textures), load with
+`useGLTF` behind the same component interface.
+
+## Phase 3: asset proof (patty first)
+
+Pipeline in `scratchpad/blender/` (headless `bpy` 5.1, Cycles CPU, 48 to 96
+samples, OpenImageDenoise): `food_lib.py` (scene, studio lighting, grid-disc
+helper, material helpers), `patty.py`, `bun.py`, `cheese.py`, `burger.py`
+(assembly), `bake_export.py` (bake colour, roughness, normal; export GLB),
+`compress.sh` (glTF-Transform: meshopt, WebP, capped texture size).
+
+Patty iterations:
+1. Cylinder cap (triangle fan) plus a light colour ramp under a 1400 W key:
+   radial streaks from the fan topology, washed-out cork look. Rejected.
+2. Grid-topology disc (square-to-disc mapping, solidify, bevel), lacy edge
+   from low-frequency lobes plus noise crag, top relief; shader still a
+   uniform brown. Shape accepted, material rejected.
+3. Shader rebuilt: voronoi mince grain with dark crevices, large browning
+   blotches, thresholded char specks, rendered-fat flecks with low roughness,
+   seared bias on upward-facing normals, subsurface on thin rims, bump from
+   grain and fine crust. Reads as seared ground beef. Fat flecks then warmed
+   and thinned (they read as salt).
+
+Camera and lighting for every asset: one 5 m soft key upper left-front,
+small fill right, warm rim behind, dark warm world, AgX base contrast, which
+matches the Borba shoot's single warm key on a dark table.

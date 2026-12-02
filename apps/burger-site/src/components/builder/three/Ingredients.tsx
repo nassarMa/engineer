@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { INGREDIENT_GEOMETRY, type IngredientKind } from "@/lib/burger-stack";
+import { GltfIngredient, MODELS, modelKey } from "./GltfIngredient";
 import { baconTexture, bumpOf, bunTexture, cheeseTexture, crumbTexture, lettuceTexture, onionTexture, pattyTexture, pickleTexture, tomatoTopTexture, woodTexture, type BunVariant } from "./textures";
 
 /**
@@ -447,6 +448,8 @@ export function Board() {
 /* ---------- Dispatch ---------- */
 
 export function Ingredient({ kind, variant, seed = 0 }: { kind: IngredientKind; variant?: BunVariant; seed?: number }) {
+  const url = MODELS[modelKey(kind, variant)];
+  if (url) return <GltfIngredient url={url} seed={seed} />;
   switch (kind) {
     case "bun-top":
       return <BunTop variant={variant} />;

@@ -10,6 +10,7 @@ import { layoutStack, type LayerInstance, type PlacedLayer } from "@/lib/burger-
 type OrbitControlsImpl = { target: THREE.Vector3; enabled: boolean; update: () => void };
 import { gsap, prefersReducedMotion, registerGsap } from "@/lib/motion";
 import { Board, Ingredient } from "./Ingredients";
+import { preloadModels } from "./GltfIngredient";
 
 /**
  * The 3D burger. Every ingredient is a mesh component; positions come from
@@ -66,6 +67,7 @@ export const BurgerScene = forwardRef<BurgerSceneHandle, Props>(function BurgerS
         onCreated={({ gl }) => {
           gl.setClearColor(0x000000, 0);
           registerGsap();
+          preloadModels();
         }}
       >
         <Lights />
