@@ -143,3 +143,17 @@ coat 0.15 and roughness 0.42, stronger crust bump, cheese 1.8 wide with a
 soft power drape and rounder corners, bun pressed 0.025 onto the cheese.
 The approved patty is being baked at 1024 px in parallel.
 
+Iteration 3 (accepted as the asset proof): browner crust ramp with a mild
+saturation lift, coat 0.15, stronger crust bump, cheese 1.8 wide with a soft
+drape and rounded corners, bun pressed 0.025 onto the cheese. Render:
+`assets/ember-cheeseburger-blender-v3.jpg`; patty alone:
+`assets/ember-patty-blender.png`. Against the Borba reference the burger has
+the right proportions, a believable crust, visible compression and no
+floating layers. What it still lacks compared with photography: steam and
+grease sheen on the patty, crumb visible at the bun's cut edge from the
+three-quarter angle, and the softness of real melted cheese corners.
+
+Bakes: patty (1024 px, 729 KB compressed) is in `public/models/patty.glb`;
+bun top with seeds, bun bottom and cheese are baked from the assembled scene
+with their stacking offsets zeroed so the app places them.
+
