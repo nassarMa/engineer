@@ -76,7 +76,7 @@ export function bunTexture(variant: BunVariant) {
     const c = canvas(size);
     const ctx = c.getContext("2d")!;
     const r = rng(variant === "brioche" ? 11 : variant === "potato" ? 12 : 13);
-    const base = variant === "brioche" ? "#c98538" : variant === "potato" ? "#d9ab62" : "#9c6236";
+    const base = variant === "brioche" ? "#c47a2c" : variant === "potato" ? "#d6a85e" : "#95592f";
     const light = variant === "brioche" ? "#e4a85a" : variant === "potato" ? "#ead09a" : "#b67d4a";
     const dark = variant === "brioche" ? "#9e5f22" : variant === "potato" ? "#b8854a" : "#6d3f1f";
     ctx.fillStyle = base;
@@ -321,6 +321,61 @@ export function onionTexture() {
     ctx.fillRect(0, 0, size, size);
     grain(ctx, size, 6, r);
     return finish(c);
+  });
+}
+
+/** Grayscale copy of a texture's canvas for use as a bump map. */
+export function bumpOf(key: string, source: THREE.CanvasTexture, contrast = 1.6): THREE.CanvasTexture {
+  return memo(`bump-${key}`, () => {
+    const src = source.image as HTMLCanvasElement;
+    const c = canvas(src.width);
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(src, 0, 0);
+    const img = ctx.getImageData(0, 0, c.width, c.height);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      const v = Math.max(0, Math.min(255, 128 + (l - 128) * contrast));
+      d[i] = d[i + 1] = d[i + 2] = v;
+    }
+    ctx.putImageData(img, 0, 0);
+    const t = finish(c, 1);
+    t.colorSpace = THREE.NoColorSpace;
+    t.wrapS = source.wrapS;
+    t.wrapT = source.wrapT;
+    t.repeat.copy(source.repeat);
+    return t;
+  });
+}
+
+export function woodTexture() {
+  return memo("wood", () => {
+    const size = 1024;
+    const c = canvas(size);
+    const ctx = c.getContext("2d")!;
+    const r = rng(101);
+    ctx.fillStyle = "#3a241a";
+    ctx.fillRect(0, 0, size, size);
+    // planks
+    const plank = size / 5;
+    for (let i = 0; i < 5; i++) {
+      const y = i * plank;
+      const tone = 0.9 + r() * 0.25;
+      ctx.fillStyle = `rgb(${Math.round(50 * tone)}, ${Math.round(31 * tone)}, ${Math.round(22 * tone)})`;
+      ctx.fillRect(0, y, size, plank - 3);
+      // grain lines
+      for (let g = 0; g < 70; g++) {
+        ctx.beginPath();
+        const gy = y + r() * plank;
+        ctx.moveTo(0, gy);
+        for (let x = 0; x <= size; x += 32) ctx.lineTo(x, gy + Math.sin(x / 90 + g) * 3 + (r() - 0.5) * 2);
+        ctx.strokeStyle = `rgba(${r() > 0.5 ? "20,10,5" : "120,80,50"},${0.08 + r() * 0.12})`;
+        ctx.lineWidth = 0.6 + r() * 1.6;
+        ctx.stroke();
+      }
+    }
+    grain(ctx, size, 10, r);
+    return finish(c, 1);
   });
 }
 

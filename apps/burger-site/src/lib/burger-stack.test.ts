@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { builderProduct, builderStackSpec } from "@/data/builder";
-import { INGREDIENT_GEOMETRY, composeStack, layoutStack } from "./burger-stack";
+import { FINISH_STEP, INGREDIENT_GEOMETRY, composeStack, layoutStack } from "./burger-stack";
 import { defaultSelection, describeSelection, unitPrice, validateSelection } from "./pricing";
 import type { SelectedOption } from "./types";
 
@@ -48,11 +48,11 @@ describe("builder pricing with count groups", () => {
 
 describe("stack composition", () => {
   it("draws the default build bottom to top in the right order", () => {
-    expect(kinds(base)).toEqual(["bun-bottom", "patty", "cheese", "pickle", "onion", "tomato", "lettuce", "mayo", "bun-top"]);
+    expect(kinds(base)).toEqual(["bun-bottom", "mayo", "patty", "cheese", "pickle", "onion", "tomato", "lettuce", "bun-top"]);
   });
   it("adds a cheese slice, a second patty with its own cheese, bacon and egg in their places", () => {
-    expect(kinds(withQty(base, "cheese", 2))).toEqual(["bun-bottom", "patty", "cheese", "cheese", "pickle", "onion", "tomato", "lettuce", "mayo", "bun-top"]);
-    expect(kinds(withQty(withQty(base, "patty", 2), "cheese", 2))).toEqual(["bun-bottom", "patty", "cheese", "patty", "cheese", "pickle", "onion", "tomato", "lettuce", "mayo", "bun-top"]);
+    expect(kinds(withQty(base, "cheese", 2))).toEqual(["bun-bottom", "mayo", "patty", "cheese", "cheese", "pickle", "onion", "tomato", "lettuce", "bun-top"]);
+    expect(kinds(withQty(withQty(base, "patty", 2), "cheese", 2))).toEqual(["bun-bottom", "mayo", "patty", "cheese", "patty", "cheese", "pickle", "onion", "tomato", "lettuce", "bun-top"]);
     const k = kinds(withQty(withQty(base, "bacon", 1), "egg", 1));
     expect(k.indexOf("bacon")).toBeGreaterThan(k.indexOf("cheese"));
     expect(k.indexOf("egg")).toBeGreaterThan(k.indexOf("bacon"));
@@ -67,7 +67,22 @@ describe("stack composition", () => {
   });
   it("gives every patty and cheese instance a stable key", () => {
     const stack = composeStack(builderProduct, withQty(withQty(base, "patty", 3), "cheese", 3), builderStackSpec);
-    expect(stack.map((l) => l.key)).toEqual(["bun-bottom", "patty-0", "cheese-0", "patty-1", "cheese-1", "patty-2", "cheese-2", "pickle-0", "onion-0", "tomato-0", "lettuce-0", "mayo-0", "bun-top"]);
+    expect(stack.map((l) => l.key)).toEqual(["bun-bottom", "mayo-0", "patty-0", "cheese-0", "patty-1", "cheese-1", "patty-2", "cheese-2", "pickle-0", "onion-0", "tomato-0", "lettuce-0", "bun-top"]);
+  });
+});
+
+describe("guided steps", () => {
+  const at = (step: number) => composeStack(builderProduct, base, builderStackSpec, step).map((l) => l.kind);
+  it("reveals the burger step by step and lands the top bun only at the finish", () => {
+    expect(at(0)).toEqual(["bun-bottom"]);
+    expect(at(1)).toEqual(["bun-bottom", "mayo"]);
+    expect(at(2)).toEqual(["bun-bottom", "mayo", "patty"]);
+    expect(at(3)).toEqual(["bun-bottom", "mayo", "patty", "cheese"]);
+    expect(at(4)).toEqual(["bun-bottom", "mayo", "patty", "cheese", "pickle", "onion", "tomato", "lettuce"]);
+    expect(at(FINISH_STEP(builderStackSpec))).toEqual(kinds(base));
+  });
+  it("prices the whole default build from the first step, so hidden defaults are not surprises", () => {
+    expect(unitPrice(builderProduct, base)).toBe(1100);
   });
 });
 

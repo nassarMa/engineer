@@ -9,7 +9,7 @@ import { layoutStack, type LayerInstance, type PlacedLayer } from "@/lib/burger-
 /** The subset of drei's OrbitControls the stack needs. */
 type OrbitControlsImpl = { target: THREE.Vector3; enabled: boolean; update: () => void };
 import { gsap, prefersReducedMotion, registerGsap } from "@/lib/motion";
-import { Ingredient } from "./Ingredients";
+import { Board, Ingredient } from "./Ingredients";
 
 /**
  * The 3D burger. Every ingredient is a mesh component; positions come from
@@ -26,6 +26,8 @@ export type BurgerSceneHandle = {
 type Props = {
   stack: LayerInstance[];
   exploded?: boolean;
+  /** build: camera looks down into the open burger; finish: three-quarter view of the whole burger. */
+  view?: "build" | "finish";
   /** True while an ingredient tile is being dragged over the stage. */
   dropActive?: boolean;
   /** Called when a layer is dragged off the burger. Receives the option id. */
@@ -42,7 +44,7 @@ const EXPLODE_GAP = 0.3;
 const optionIdOf = (key: string) => key.replace(/-\d+$/, "");
 
 export const BurgerScene = forwardRef<BurgerSceneHandle, Props>(function BurgerScene(
-  { stack, exploded = false, dropActive = false, onRemove, removable, className = "" },
+  { stack, exploded = false, view = "finish", dropActive = false, onRemove, removable, className = "" },
   ref,
 ) {
   const drop = useRef<DropPoint | null>(null);
@@ -55,11 +57,11 @@ export const BurgerScene = forwardRef<BurgerSceneHandle, Props>(function BurgerS
   return (
     <div className={`relative ${className}`}>
       <Canvas
-        shadows
+        shadows="soft"
         dpr={[1, 1.75]}
         frameloop="demand"
         camera={{ fov: 30, near: 0.1, far: 50, position: [1.9, 2.2, 5.6] }}
-        gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
+        gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}
         style={{ background: "transparent", touchAction: "pan-y" }}
         onCreated={({ gl }) => {
           gl.setClearColor(0x000000, 0);
@@ -67,8 +69,9 @@ export const BurgerScene = forwardRef<BurgerSceneHandle, Props>(function BurgerS
         }}
       >
         <Lights />
-        <Stack stack={stack} exploded={exploded} dropActive={dropActive} onRemove={onRemove} removable={removable} drop={drop} />
-        <ContactShadows position={[0, -0.005, 0]} opacity={0.65} scale={5} blur={2.6} far={2.2} resolution={512} color="#000000" />
+        <Stack stack={stack} exploded={exploded} view={view} dropActive={dropActive} onRemove={onRemove} removable={removable} drop={drop} />
+        <Board />
+        <ContactShadows position={[0, 0.001, 0]} opacity={0.7} scale={5} blur={2.2} far={2.4} resolution={1024} color="#140a04" />
         <Environment resolution={128} frames={1}>
           <group>
             <Lightformer intensity={3} form="rect" position={[0, 4, -3]} scale={[6, 3, 1]} color="#fff2df" />
@@ -82,7 +85,7 @@ export const BurgerScene = forwardRef<BurgerSceneHandle, Props>(function BurgerS
           enablePan={false}
           enableDamping
           dampingFactor={0.08}
-          minPolarAngle={1.05}
+          minPolarAngle={0.5}
           maxPolarAngle={1.5}
           rotateSpeed={0.6}
         />
@@ -115,14 +118,17 @@ function Lights() {
   );
 }
 
+const HOVER_LIFT = 1.35;
+
 function Stack({
   stack,
   exploded,
+  view,
   dropActive,
   onRemove,
   removable,
   drop,
-}: Required<Pick<Props, "stack" | "exploded" | "dropActive">> & Pick<Props, "onRemove" | "removable"> & { drop: React.MutableRefObject<DropPoint | null> }) {
+}: Required<Pick<Props, "stack" | "exploded" | "dropActive" | "view">> & Pick<Props, "onRemove" | "removable"> & { drop: React.MutableRefObject<DropPoint | null> }) {
   const invalidate = useThree((s) => s.invalidate);
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
@@ -146,25 +152,36 @@ function Stack({
     return [...stack.map((l) => ({ ...l, leaving: false })), ...leaving].sort((a, b) => (byKey.get(a.key) ?? a.order) - (byKey.get(b.key) ?? b.order));
   }, [stack, leaving]);
   const placed = useMemo(() => new Map(layout.layers.map((p) => [p.key, p])), [layout]);
+  const building = view === "build";
 
-  // Camera framing follows the stack height; cooperative with OrbitControls.
-  const target = useRef({ y: layout.height * 0.45, dist: Math.max(4.9, layout.height * 2.75) });
+  // Camera framing follows the stack height and the view; cooperative with OrbitControls.
+  const frame = () => ({
+    y: layout.height * (building ? 0.5 : 0.45),
+    dist: Math.max(building ? 5.6 : 4.9, layout.height * (building ? 2.4 : 2.75)),
+    phi: building ? 0.8 : 1.12,
+  });
+  const target = useRef(frame());
   useEffect(() => {
-    target.current = { y: layout.height * 0.45, dist: Math.max(4.9, layout.height * 2.75) };
+    target.current = frame();
     invalidate();
-  }, [layout.height, invalidate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout.height, building, invalidate]);
+  const sph = useRef(new THREE.Spherical());
   useFrame((state) => {
     const controls = state.controls as unknown as OrbitControlsImpl | null;
     if (!controls) return;
     const t = controls.target;
     const offset = camera.position.clone().sub(t);
-    const dist = offset.length();
-    const nd = THREE.MathUtils.lerp(dist, target.current.dist, 0.08);
+    sph.current.setFromVector3(offset);
+    const nd = THREE.MathUtils.lerp(sph.current.radius, target.current.dist, 0.08);
+    const nphi = THREE.MathUtils.lerp(sph.current.phi, target.current.phi, 0.06);
     const ny = THREE.MathUtils.lerp(t.y, target.current.y, 0.08);
-    const moving = Math.abs(nd - dist) > 0.0008 || Math.abs(ny - t.y) > 0.0008;
+    const moving = Math.abs(nd - sph.current.radius) > 0.0008 || Math.abs(ny - t.y) > 0.0008 || Math.abs(nphi - sph.current.phi) > 0.0006;
     if (moving) {
       t.y = ny;
-      camera.position.copy(t).add(offset.normalize().multiplyScalar(nd));
+      sph.current.radius = nd;
+      sph.current.phi = nphi;
+      camera.position.copy(t).add(offset.setFromSpherical(sph.current));
       controls.update();
       invalidate();
     }
@@ -211,6 +228,7 @@ function Stack({
             return projectToPlane(dp.client.x, dp.client.y, layout.height + 0.6);
           }}
           projectToPlane={projectToPlane}
+          hover={building && d.kind === "bun-top"}
           removable={!!onRemove && (removable ? removable(d.key) : !d.kind.startsWith("bun"))}
           onRemove={() => onRemove?.(optionIdOf(d.key))}
           getControls={getControls}
@@ -225,6 +243,7 @@ function Layer({
   inst,
   placed,
   leaving,
+  hover = false,
   onLeft,
   dropStart,
   projectToPlane,
@@ -236,6 +255,7 @@ function Layer({
   inst: LayerInstance;
   placed?: PlacedLayer;
   leaving: boolean;
+  hover?: boolean;
   onLeft: () => void;
   dropStart: () => THREE.Vector3 | null;
   projectToPlane: (x: number, y: number, planeY: number) => THREE.Vector3 | null;
@@ -265,33 +285,38 @@ function Layer({
       return;
     }
     if (!placed) return;
-    lastY.current = placed.y;
+    const restY = placed.y + (hover ? HOVER_LIFT : 0);
+    const restRot = hover ? { x: -0.55, z: 0.12 } : { x: 0, z: 0 };
+    lastY.current = restY;
     if (!known.current) {
       known.current = true;
       const from = dropStart();
       if (reduced) {
-        el.position.set(0, placed.y, 0);
+        el.position.set(0, restY, 0);
+        el.rotation.set(restRot.x, 0, restRot.z);
         tick();
         return;
       }
-      el.position.set(from?.x ?? 0, from?.y ?? placed.y + 1.1, from?.z ?? 0);
-      el.rotation.set(0, 0, from ? 0.12 : 0);
+      el.position.set(from?.x ?? 0, from?.y ?? restY + 1.1, from?.z ?? 0);
+      el.rotation.set(restRot.x, 0, from ? 0.12 : restRot.z);
       el.scale.setScalar(1.04);
-      gsap.to(el.position, { x: 0, y: placed.y, z: 0, duration: 0.72, ease: "back.out(1.35)", onUpdate: tick, overwrite: true });
-      gsap.to(el.rotation, { z: 0, duration: 0.6, ease: "power2.out", onUpdate: tick });
+      gsap.to(el.position, { x: 0, y: restY, z: 0, duration: 0.72, ease: "back.out(1.35)", onUpdate: tick, overwrite: true });
+      gsap.to(el.rotation, { x: restRot.x, z: restRot.z, duration: 0.6, ease: "power2.out", onUpdate: tick });
       gsap.to(el.scale, { x: 1, y: 1, z: 1, duration: 0.6, ease: "power3.out", onUpdate: tick });
       return;
     }
     if (dragging.current) return;
+    const landing = inst.kind === "bun-top" && !hover && el.rotation.x !== 0;
     gsap.to(el.position, {
-      y: placed.y,
-      duration: reduced ? 0 : 0.6,
-      ease: "expo.out",
+      y: restY,
+      duration: reduced ? 0 : landing ? 0.9 : 0.6,
+      ease: landing ? "power3.inOut" : "expo.out",
       delay: reduced ? 0 : Math.min(placed.index * 0.022, 0.2),
       onUpdate: tick,
       overwrite: "auto",
     });
-  }, [placed, leaving, onLeft, dropStart, invalidate]);
+    gsap.to(el.rotation, { x: restRot.x, z: restRot.z, duration: reduced ? 0 : landing ? 0.9 : 0.6, ease: "power3.inOut", onUpdate: tick, overwrite: "auto" });
+  }, [placed, leaving, hover, inst.kind, onLeft, dropStart, invalidate]);
 
   // Drag a layer sideways off the burger to remove it.
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {

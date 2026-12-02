@@ -49,6 +49,8 @@ export type VisualRule =
 
 export type LayerInstance = { key: string; kind: IngredientKind; order: number; variant?: BunVariant; seed: number };
 
+export type BuildStep = { id: string; name: string; groupIds: string[] };
+
 export type StackSpec = {
   /** Option ids -> visual rules. Options with no rule draw nothing. */
   visuals: Record<string, VisualRule>;
@@ -56,14 +58,31 @@ export type StackSpec = {
   pattyOptionId: string;
   /** Option id whose quantity is the number of cheese slices. */
   cheeseOptionId: string;
+  /** Guided build order. The top bun belongs to the final "finish" step, which is steps.length. */
+  steps: BuildStep[];
 };
+
+export const FINISH_STEP = (spec: StackSpec) => spec.steps.length;
+
+export function stepOfGroup(spec: StackSpec, groupId: string): number {
+  const i = spec.steps.findIndex((st) => st.groupIds.includes(groupId));
+  return i === -1 ? 0 : i;
+}
 
 function quantityOf(options: SelectedOption[], optionId: string): number {
   return options.filter((o) => o.optionId === optionId).reduce((n, o) => n + (o.quantity ?? 1), 0);
 }
 
-/** Bottom-to-top list of ingredient instances for a configuration. */
-export function composeStack(product: Product, options: SelectedOption[], spec: StackSpec): LayerInstance[] {
+/**
+ * Bottom-to-top list of ingredient instances for a configuration. With
+ * `upToStep`, only ingredients whose group belongs to that step or an earlier
+ * one are included, and the top bun only at the finish step; this is how the
+ * guided build reveals the burger progressively.
+ */
+export function composeStack(product: Product, options: SelectedOption[], spec: StackSpec, upToStep?: number): LayerInstance[] {
+  const groupOf = new Map(product.optionGroups.flatMap((g) => g.options.map((o) => [o.id, g.id] as const)));
+  const visible = (optionId: string) => upToStep === undefined || stepOfGroup(spec, groupOf.get(optionId) ?? "") <= upToStep;
+  const finished = upToStep === undefined || upToStep >= FINISH_STEP(spec);
   const bunChoice = options
     .map((o) => spec.visuals[o.optionId])
     .find((v): v is Extract<VisualRule, { kind: "bun" }> => !!v && v.kind === "bun");
@@ -71,8 +90,8 @@ export function composeStack(product: Product, options: SelectedOption[], spec: 
   const bun = bunChoice ?? defaultBun;
   if (!bun) throw new Error(`Product ${product.id} has no bun visual`);
 
-  const patties = quantityOf(options, spec.pattyOptionId);
-  const cheese = quantityOf(options, spec.cheeseOptionId);
+  const patties = visible(spec.pattyOptionId) ? quantityOf(options, spec.pattyOptionId) : 0;
+  const cheese = visible(spec.cheeseOptionId) ? quantityOf(options, spec.cheeseOptionId) : 0;
   const pattyRule = spec.visuals[spec.pattyOptionId];
   const cheeseRule = spec.visuals[spec.cheeseOptionId];
   if (!pattyRule || pattyRule.kind !== "ingredient" || !cheeseRule || cheeseRule.kind !== "ingredient") {
@@ -90,6 +109,7 @@ export function composeStack(product: Product, options: SelectedOption[], spec: 
   }
   for (const o of options) {
     if (o.optionId === spec.pattyOptionId || o.optionId === spec.cheeseOptionId) continue;
+    if (!visible(o.optionId)) continue;
     const rule = spec.visuals[o.optionId];
     if (!rule || rule.kind !== "ingredient") continue;
     const q = o.quantity ?? 1;
@@ -100,7 +120,7 @@ export function composeStack(product: Product, options: SelectedOption[], spec: 
   return [
     { key: "bun-bottom", kind: "bun-bottom", order: -1, variant: bun.variant, seed: 0 },
     ...middle,
-    { key: "bun-top", kind: "bun-top", order: 1000, variant: bun.variant, seed: 0 },
+    ...(finished ? [{ key: "bun-top", kind: "bun-top" as const, order: 1000, variant: bun.variant, seed: 0 }] : []),
   ];
 }
 

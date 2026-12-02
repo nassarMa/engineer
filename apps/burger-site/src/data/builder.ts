@@ -4,6 +4,8 @@
  * order correctly; they just draw nothing.
  */
 import type { StackSpec } from "@/lib/burger-stack";
+
+export type { BuildStep } from "@/lib/burger-stack";
 import type { OptionGroup, Product } from "@/lib/types";
 
 export const BUILDER_PRODUCT_ID = "build-your-own";
@@ -88,8 +90,15 @@ export const builderStackSpec: StackSpec = {
     tomato: { kind: "ingredient", ingredient: "tomato", order: 50 },
     jalapeno: { kind: "ingredient", ingredient: "jalapeno", order: 55 },
     lettuce: { kind: "ingredient", ingredient: "lettuce", order: 60 },
-    mayo: { kind: "ingredient", ingredient: "mayo", order: 70 },
+    mayo: { kind: "ingredient", ingredient: "mayo", order: 5 },
   },
+  steps: [
+    { id: "bun", name: "Bun", groupIds: ["bun"] },
+    { id: "sauce", name: "Sauce", groupIds: ["mayo"] },
+    { id: "meat", name: "Meat", groupIds: ["patty", "bacon", "egg"] },
+    { id: "cheese", name: "Cheese", groupIds: ["cheese"] },
+    { id: "veg", name: "Vegetables", groupIds: ["pickle", "onion", "tomato", "jalapeno", "lettuce"] },
+  ],
 };
 
 /** Thumbnail for an option in the controls, rendered from the same 3D component. */

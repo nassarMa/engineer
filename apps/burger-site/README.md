@@ -33,6 +33,13 @@ layers" explodes the stack. One configuration (`SelectedOption[]` with
 quantities) drives the picture, the live price, the cart line and the
 WhatsApp message, so the visual and the order can never disagree.
 
+The build is guided in six steps: Bun, Sauce, Meat, Cheese, Vegetables,
+Finish. Each step reveals its ingredients on the burger as you arrive (the
+first patty and one slice of cheese are included and cannot be removed), the
+camera looks down into the open burger while you build, and the top bun hovers
+out of the way until the Finish step, when it lands and the view pulls back to
+three quarters. Steps live in `builderStackSpec.steps`.
+
 Interaction: drag an ingredient tile onto the burger to add it (it drops in
 from where you let go), tap a tile to add or toggle, drag a layer sideways off
 the burger to remove it, drag the burger to turn it. Reduced motion places

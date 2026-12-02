@@ -34,7 +34,7 @@ export default function ThumbsPage() {
         <div key={it.id} data-thumb={it.id} style={{ width: 256, height: 256 }}>
           <Canvas
             dpr={2}
-            camera={{ fov: 26, position: [0, 1.9 / (it.zoom ?? 1), 3.4 / (it.zoom ?? 1)] }}
+            camera={{ fov: 26, position: [0.6, 1.7 / (it.zoom ?? 1), 3.3 / (it.zoom ?? 1)] }}
             gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, preserveDrawingBuffer: true }}
             onCreated={({ gl, camera }) => {
               gl.setClearColor(0x000000, 0);

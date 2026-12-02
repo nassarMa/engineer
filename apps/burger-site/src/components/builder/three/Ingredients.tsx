@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { INGREDIENT_GEOMETRY, type IngredientKind } from "@/lib/burger-stack";
-import { baconTexture, bunTexture, cheeseTexture, crumbTexture, lettuceTexture, onionTexture, pattyTexture, pickleTexture, tomatoTopTexture, type BunVariant } from "./textures";
+import { baconTexture, bumpOf, bunTexture, cheeseTexture, crumbTexture, lettuceTexture, onionTexture, pattyTexture, pickleTexture, tomatoTopTexture, woodTexture, type BunVariant } from "./textures";
 
 /**
  * Every ingredient is a real component with procedural geometry and material.
@@ -29,7 +29,7 @@ function displace(geo: THREE.BufferGeometry, fn: (v: THREE.Vector3, i: number) =
   return geo;
 }
 
-function lathe(points: [number, number][], segments = 96) {
+function lathe(points: [number, number][], segments = 160) {
   return new THREE.LatheGeometry(
     points.map(([x, y]) => new THREE.Vector2(x, y)),
     segments,
@@ -41,8 +41,8 @@ function lathe(points: [number, number][], segments = 96) {
 const bunDome = (variant: BunVariant): [number, number][] => {
   const h = variant === "rustic" ? 0.48 : variant === "potato" ? 0.54 : 0.58;
   const pts: [number, number][] = [];
-  for (let i = 0; i <= 18; i++) {
-    const t = i / 18;
+  for (let i = 0; i <= 36; i++) {
+    const t = i / 36;
     // super-ellipse dome: flat-ish top, rounded shoulder, slight tuck at the rim
     const x = Math.sin((t * Math.PI) / 2);
     const y = h * Math.pow(Math.cos((t * Math.PI) / 2), variant === "rustic" ? 0.55 : 0.7);
@@ -54,9 +54,9 @@ const bunDome = (variant: BunVariant): [number, number][] => {
 
 function SesameSeeds({ variant }: { variant: BunVariant }) {
   const mesh = useMemo(() => {
-    const count = variant === "brioche" ? 64 : 0;
+    const count = variant === "brioche" ? 48 : 0;
     const geo = new THREE.SphereGeometry(1, 10, 8);
-    const mat = new THREE.MeshStandardMaterial({ color: "#e9d5a6", roughness: 0.55 });
+    const mat = new THREE.MeshStandardMaterial({ color: "#e6cf9c", roughness: 0.5 });
     const inst = new THREE.InstancedMesh(geo, mat, Math.max(count, 1));
     inst.count = count;
     const dummy = new THREE.Object3D();
@@ -70,7 +70,7 @@ function SesameSeeds({ variant }: { variant: BunVariant }) {
       // tilt with the surface
       dummy.lookAt(0, y + 2.2 - r * 1.2, 0);
       dummy.rotateZ(hash(i, 5, 6) * Math.PI);
-      dummy.scale.set(0.038, 0.02, 0.022);
+      dummy.scale.set(0.03, 0.014, 0.017);
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
     }
@@ -85,19 +85,37 @@ function SesameSeeds({ variant }: { variant: BunVariant }) {
 export function BunTop({ variant = "brioche" }: { variant?: BunVariant }) {
   const geo = useMemo(() => {
     const g = lathe(bunDome(variant));
-    if (variant === "rustic") {
-      displace(g, (v) => {
+    displace(g, (v) => {
+      // gentle proofing irregularity so the dome is not a perfect solid of revolution
+      const a = Math.atan2(v.z, v.x);
+      const bulge = 1 + 0.012 * Math.sin(a * 3 + 0.4) + 0.008 * Math.sin(a * 5 + 1.9);
+      if (v.y > 0.12) {
+        v.x *= bulge;
+        v.z *= bulge;
+      }
+      if (variant === "rustic" && v.y > 0.12) {
         const n = (hash(Math.round(v.x * 6), Math.round(v.y * 6), Math.round(v.z * 6)) - 0.5) * 0.012;
-        if (v.y > 0.12) v.multiplyScalar(1 + n);
-      });
-    }
+        v.multiplyScalar(1 + n);
+      }
+    });
     return g;
   }, [variant]);
   const map = useMemo(() => bunTexture(variant), [variant]);
+  const bump = useMemo(() => bumpOf(`bun-${variant}`, map, variant === "rustic" ? 2.2 : 1.3), [map, variant]);
   return (
     <group>
       <mesh geometry={geo} castShadow receiveShadow>
-        <meshStandardMaterial map={map} roughness={variant === "brioche" ? 0.42 : 0.7} metalness={0} />
+        <meshPhysicalMaterial
+          map={map}
+          bumpMap={bump}
+          bumpScale={variant === "rustic" ? 0.02 : 0.008}
+          roughness={variant === "brioche" ? 0.38 : variant === "potato" ? 0.55 : 0.72}
+          clearcoat={variant === "brioche" ? 0.25 : 0.05}
+          clearcoatRoughness={0.45}
+          sheen={0.5}
+          sheenRoughness={0.6}
+          sheenColor={"#ffd9a8"}
+        />
       </mesh>
       <SesameSeeds variant={variant} />
     </group>
@@ -120,16 +138,18 @@ export function BunBottom({ variant = "brioche" }: { variant?: BunVariant }) {
     [],
   );
   const side = useMemo(() => bunTexture(variant), [variant]);
+  const sideBump = useMemo(() => bumpOf(`bun-${variant}`, side, variant === "rustic" ? 2.2 : 1.3), [side, variant]);
   const crumb = useMemo(() => crumbTexture(), []);
+  const crumbBump = useMemo(() => bumpOf("crumb", crumb, 2.4), [crumb]);
   return (
     <group>
       <mesh geometry={geo} castShadow receiveShadow>
-        <meshStandardMaterial map={side} roughness={0.6} />
+        <meshPhysicalMaterial map={side} bumpMap={sideBump} bumpScale={0.01} roughness={0.6} sheen={0.4} sheenRoughness={0.7} sheenColor={"#ffd9a8"} />
       </mesh>
       {/* toasted cut face */}
       <mesh position={[0, 0.391, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[0.95, 64]} />
-        <meshStandardMaterial map={crumb} roughness={0.9} />
+        <circleGeometry args={[0.95, 96]} />
+        <meshStandardMaterial map={crumb} bumpMap={crumbBump} bumpScale={0.03} roughness={0.95} />
       </mesh>
     </group>
   );
@@ -139,7 +159,7 @@ export function BunBottom({ variant = "brioche" }: { variant?: BunVariant }) {
 
 export function Patty({ seed = 0 }: { seed?: number }) {
   const geo = useMemo(() => {
-    const g = new THREE.CylinderGeometry(1.06, 1.0, 0.22, 96, 4);
+    const g = new THREE.CylinderGeometry(1.06, 1.0, 0.22, 160, 6);
     displace(g, (v) => {
       const a = Math.atan2(v.z, v.x);
       const rad = Math.hypot(v.x, v.z);
@@ -149,15 +169,18 @@ export function Patty({ seed = 0 }: { seed?: number }) {
         v.x *= k;
         v.z *= k;
       }
-      v.y += (hash(Math.round(v.x * 12) + seed, Math.round(v.z * 12), 2) - 0.5) * 0.02;
+      const top = v.y > 0.05;
+      v.y += (hash(Math.round(v.x * 12) + seed, Math.round(v.z * 12), 2) - 0.5) * (top ? 0.045 : 0.02);
+      if (top) v.y += 0.012 * Math.sin(v.x * 9 + seed) * Math.cos(v.z * 8);
     });
     g.translate(0, 0.11, 0);
     return g;
   }, [seed]);
   const map = useMemo(() => pattyTexture(), []);
+  const bump = useMemo(() => bumpOf("patty", map, 2.0), [map]);
   return (
     <mesh geometry={geo} castShadow receiveShadow>
-      <meshStandardMaterial map={map} roughness={0.78} metalness={0.02} />
+      <meshPhysicalMaterial map={map} bumpMap={bump} bumpScale={0.035} roughness={0.8} metalness={0} clearcoat={0.18} clearcoatRoughness={0.75} />
     </mesh>
   );
 }
@@ -180,44 +203,60 @@ export function Cheese({ seed = 0 }: { seed?: number }) {
     return g;
   }, [seed]);
   const map = useMemo(() => cheeseTexture(), []);
+  const bump = useMemo(() => bumpOf("cheese", map, 1.4), [map]);
   return (
     <mesh geometry={geo} castShadow receiveShadow>
-      <meshPhysicalMaterial map={map} roughness={0.32} clearcoat={0.5} clearcoatRoughness={0.3} side={THREE.DoubleSide} />
+      <meshPhysicalMaterial map={map} bumpMap={bump} bumpScale={0.004} roughness={0.3} clearcoat={0.55} clearcoatRoughness={0.28} sheen={0.2} sheenColor={"#ffe08a"} side={THREE.DoubleSide} />
     </mesh>
   );
 }
 
 /* ---------- Vegetables ---------- */
 
-function Leaf({ seed, radius, rotation, lift }: { seed: number; radius: number; rotation: number; lift: number }) {
+function Lobe({ seed, angle, radius, size, lift, tilt }: { seed: number; angle: number; radius: number; size: number; lift: number; tilt: number }) {
   const geo = useMemo(() => {
-    const g = new THREE.CircleGeometry(radius, 180, 0, Math.PI * 2);
+    // a torn leaf piece: an ellipse with a ruffled rim, curling upward toward its outer edge
+    const g = new THREE.CircleGeometry(size, 96);
     g.rotateX(-Math.PI / 2);
     displace(g, (v) => {
       const a = Math.atan2(v.z, v.x);
       const rad = Math.hypot(v.x, v.z);
-      const t = rad / radius;
-      // ruffled rim: more amplitude toward the edge, two frequencies
-      v.y = lift + t * t * (0.12 * Math.sin(a * 8 + seed) + 0.06 * Math.sin(a * 17 + 1.3 + seed * 2) + 0.03 * Math.sin(a * 31)) + 0.015 * Math.sin(rad * 11 + seed);
-      const wob = 1 + t * (0.09 * Math.sin(a * 5 + seed) + 0.04 * Math.sin(a * 13 + 2) + 0.02 * Math.sin(a * 29));
-      v.x *= wob;
-      v.z *= wob;
+      const t = rad / size;
+      // rounded leaf with a soft, low-frequency frill (no spikes)
+      const rim = 1 + t * (0.07 * Math.sin(a * 4 + seed) + 0.04 * Math.sin(a * 7 + seed * 1.7) + 0.02 * Math.sin(a * 13 + 2));
+      v.x *= rim * 1.1;
+      v.z *= rim * 0.95;
+      // gentle cup: rises toward the outer side and ripples a little
+      const outer = Math.max(0, v.x / (size * 1.1));
+      v.y = lift + outer * outer * 0.13 + t * t * (0.035 * Math.sin(a * 5 + seed) + 0.02 * Math.sin(a * 9)) + 0.008 * Math.sin(rad * 10 + seed);
     });
+    g.rotateZ(tilt);
+    g.rotateY(angle);
+    g.translate(Math.cos(angle) * radius, 0, -Math.sin(angle) * radius);
     return g;
-  }, [seed, radius, lift]);
+  }, [seed, angle, radius, size, lift, tilt]);
   const map = useMemo(() => lettuceTexture(), []);
+  const bump = useMemo(() => bumpOf("lettuce", map, 1.8), [map]);
   return (
-    <mesh geometry={geo} rotation={[0, rotation, 0]} castShadow receiveShadow>
-      <meshStandardMaterial map={map} roughness={0.5} side={THREE.DoubleSide} />
+    <mesh geometry={geo} castShadow receiveShadow>
+      <meshPhysicalMaterial map={map} bumpMap={bump} bumpScale={0.01} roughness={0.42} clearcoat={0.3} clearcoatRoughness={0.5} sheen={0.6} sheenColor={"#d8f0a0"} side={THREE.DoubleSide} />
     </mesh>
   );
 }
 
 export function Lettuce({ seed = 0 }: { seed?: number }) {
+  const lobes = useMemo(() => {
+    const n = 5;
+    return Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2 + seed * 0.7 + hash(i, seed, 1) * 0.4;
+      return { seed: i * 3 + seed, angle: a, radius: 0.4 + hash(i, seed, 2) * 0.1, size: 0.56 + hash(i, seed, 3) * 0.12, lift: 0.015 + hash(i, seed, 4) * 0.03, tilt: -0.1 + hash(i, seed, 5) * 0.2 };
+    });
+  }, [seed]);
   return (
     <group>
-      <Leaf seed={seed} radius={1.1} rotation={0.4 + seed} lift={0.02} />
-      <Leaf seed={seed + 7} radius={1.04} rotation={2.5 + seed} lift={0.055} />
+      {lobes.map((l, i) => (
+        <Lobe key={i} {...l} />
+      ))}
     </group>
   );
 }
@@ -237,9 +276,9 @@ export function Tomato({ seed = 0 }: { seed?: number }) {
   const top = useMemo(() => tomatoTopTexture(), []);
   const materials = useMemo(
     () => [
-      new THREE.MeshPhysicalMaterial({ color: "#c7301e", roughness: 0.25, clearcoat: 0.8, clearcoatRoughness: 0.2 }),
-      new THREE.MeshStandardMaterial({ map: top, roughness: 0.45 }),
-      new THREE.MeshStandardMaterial({ map: top, roughness: 0.45 }),
+      new THREE.MeshPhysicalMaterial({ color: "#c7301e", roughness: 0.22, clearcoat: 0.9, clearcoatRoughness: 0.18 }),
+      new THREE.MeshPhysicalMaterial({ map: top, roughness: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.35, sheen: 0.3, sheenColor: new THREE.Color("#ff9a7a") }),
+      new THREE.MeshPhysicalMaterial({ map: top, roughness: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.35 }),
     ],
     [top],
   );
@@ -325,9 +364,10 @@ function BaconStrip({ rotation, seed }: { rotation: number; seed: number }) {
     return g;
   }, [seed]);
   const map = useMemo(() => baconTexture(), []);
+  const bump = useMemo(() => bumpOf("bacon", map, 1.8), [map]);
   return (
     <mesh geometry={geo} rotation={[0, rotation, 0]} castShadow receiveShadow>
-      <meshPhysicalMaterial map={map} roughness={0.35} clearcoat={0.5} side={THREE.DoubleSide} />
+      <meshPhysicalMaterial map={map} bumpMap={bump} bumpScale={0.012} roughness={0.32} clearcoat={0.6} clearcoatRoughness={0.3} side={THREE.DoubleSide} />
     </mesh>
   );
 }
@@ -386,6 +426,21 @@ export function Sauce() {
     <mesh geometry={geo} castShadow receiveShadow>
       <meshPhysicalMaterial color="#f4eee0" roughness={0.22} clearcoat={0.6} />
     </mesh>
+  );
+}
+
+/* ---------- Board the burger sits on ---------- */
+
+export function Board() {
+  const map = useMemo(() => woodTexture(), []);
+  const bump = useMemo(() => bumpOf("wood", map, 2.0), [map]);
+  return (
+    <group position={[0, -0.06, 0]}>
+      <mesh receiveShadow castShadow>
+        <cylinderGeometry args={[3.6, 3.6, 0.12, 160]} />
+        <meshPhysicalMaterial map={map} bumpMap={bump} bumpScale={0.01} roughness={0.55} clearcoat={0.15} clearcoatRoughness={0.6} />
+      </mesh>
+    </group>
   );
 }
 
