@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { Component, useMemo, type ReactNode } from "react";
 import * as THREE from "three";
 import { INGREDIENT_GEOMETRY, type IngredientKind } from "@/lib/burger-stack";
 import { GltfIngredient, MODELS, modelKey } from "./GltfIngredient";
@@ -447,9 +447,32 @@ export function Board() {
 
 /* ---------- Dispatch ---------- */
 
+/** If a baked model fails to load, show the procedural ingredient rather than an empty stack. */
+class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.warn("Ingredient model failed, using procedural fallback:", error);
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
 export function Ingredient({ kind, variant, seed = 0 }: { kind: IngredientKind; variant?: BunVariant; seed?: number }) {
   const url = MODELS[modelKey(kind, variant)];
-  if (url) return <GltfIngredient url={url} seed={seed} />;
+  const procedural = <ProceduralIngredient kind={kind} variant={variant} seed={seed} />;
+  if (!url) return procedural;
+  return (
+    <ModelBoundary fallback={procedural}>
+      <GltfIngredient url={url} seed={seed} />
+    </ModelBoundary>
+  );
+}
+
+function ProceduralIngredient({ kind, variant, seed = 0 }: { kind: IngredientKind; variant?: BunVariant; seed?: number }) {
   switch (kind) {
     case "bun-top":
       return <BunTop variant={variant} />;

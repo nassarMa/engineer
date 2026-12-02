@@ -28,7 +28,15 @@ export function hasModel(kind: IngredientKind, variant?: BunVariant): boolean {
 
 export function preloadModels() {
   // draco=false: the assets use meshopt, which drei decodes locally; Draco would reference a CDN decoder.
-  for (const url of Object.values(MODELS)) if (url) useGLTF.preload(url, false, true);
+  // Preload failures are swallowed here; the render path has its own boundary.
+  for (const url of Object.values(MODELS)) {
+    if (!url) continue;
+    try {
+      useGLTF.preload(url, false, true);
+    } catch {
+      /* handled at render time */
+    }
+  }
 }
 
 /** Renders one GLB; the scene is cloned so several instances (two patties) can coexist. */
