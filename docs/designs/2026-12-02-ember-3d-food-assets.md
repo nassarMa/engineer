@@ -133,3 +133,13 @@ for the patty at 512 px and exported a 2.3 MB GLB; `compress.sh` (meshopt,
 WebP) brought it to 460 KB with 33.6 k vertices. Draco is disabled on the
 loader so no CDN decoder is fetched at runtime.
 
+Iteration 2: the flatter crown, deeper tuck and wider slice worked; the
+burger now reads as a cheeseburger with the patty rim and melted cheese
+showing under the bun. Remaining faults: the crust turned mustard-yellow
+(saturation push on top of AgX) and too uniformly glossy, the cheese corners
+hung as long stiff tongues with a crease, and a dark gap showed between bun
+and patty. Fixes queued: browner crust ramp without the saturation boost,
+coat 0.15 and roughness 0.42, stronger crust bump, cheese 1.8 wide with a
+soft power drape and rounder corners, bun pressed 0.025 onto the cheese.
+The approved patty is being baked at 1024 px in parallel.
+
