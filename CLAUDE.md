@@ -25,6 +25,13 @@ fast, clever work.
    - Unfamiliar codebase, or a "what calls X / how do A and B connect"
      question: use the `codebase-graph` skill (graphify) before grepping.
    - Deploying or debugging a deployment: use the `deploy-vercel` skill.
+   - A UI that looks AI-generated (purple gradients, glows, emoji labels,
+     shouty copy, uneven spacing), or a request to polish or redesign a
+     screen: use the `unslop` skill. It audits the screen, proposes a
+     direction and waits for the user's answer before editing, then fixes
+     spacing, color, icons, copy, type, layout, details, visuals and motion
+     in that order. Use `frontend-ui-engineering` for building a UI from
+     scratch; use `unslop` for making an existing one look designed.
    - The user shares a reel, short or clip to learn from: `research` skill,
      video route (`scripts/watch-video.sh`), then research every tool it
      names from primary sources before adopting anything.
@@ -53,6 +60,9 @@ fast, clever work.
    `git-workflow-and-versioning`, and the rest. `using-agent-skills` is the
    routing map. Lifecycle commands: `/spec` → `/plan` → `/build` → `/test` →
    `/review` → `/ship`. Refresh with `scripts/sync-agent-skills.sh`.
+   The `unslop` skill is vendored the same way from heydamir/unslop
+   (CC BY 4.0, credit stays in the skill and in every story video);
+   refresh with `scripts/sync-unslop.sh`.
 4. **Prove it works.** Run the target repo's own build, lint, typecheck, and
    tests. For bug fixes, reproduce the failure first, then show it passing.
    Never claim success you didn't verify; report failures with their output.
@@ -97,6 +107,15 @@ fast, clever work.
   `browser_take_screenshot`, console and network tools). Use it to verify
   web UI changes in a real browser and to reproduce frontend bugs; never
   enter real credentials through it.
+- The `unslop` skill ships two Node scripts in
+  `.claude/skills/unslop/scripts/` (run them by absolute path when the
+  target repo is elsewhere): `snapshot.mjs` saves a live page as a local
+  HTML file to redesign, and `story.mjs` renders the before/after story
+  video. Both need Playwright with Chromium; the video also needs ffmpeg.
+  Hero images come from an image-generation MCP server (fal, Replicate,
+  OpenAI images, Higgsfield) only if one is connected; none is declared
+  here, so show the prompt and ask before every paid generation, and never
+  send a private page or screenshot to one without the user's say-so.
 - Token-saving and memory add-ons: Headroom is opt-in on a desktop
   (`scripts/headroom-claude.sh`). Don't install OmniRoute or Claude-Mem
   here; see `docs/designs/2026-11-04-claude-code-addons.md`.
