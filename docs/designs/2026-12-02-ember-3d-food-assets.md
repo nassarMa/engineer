@@ -102,3 +102,17 @@ Patty iterations:
 Camera and lighting for every asset: one 5 m soft key upper left-front,
 small fill right, warm rim behind, dark warm world, AgX base contrast, which
 matches the Borba shoot's single warm key on a dark table.
+
+Bun iteration 1: UV-sphere dome remapped to a flat crown with a soft shoulder
+and a tuck under the rim; grid-disc heel for the bottom half. Shape and
+egg-wash gloss accepted. Colour was one flat caramel and the seeds were
+missing (placed before the bun was moved). Fix: a bake gradient driven by the
+upward-facing normal (crown browns most, shoulder stays golden), blistered
+mottling, glossier crown, seeds parented to the bun.
+
+Cheese iteration 1: subdivided square draped over a patty proxy with corner
+sag and bevelled corners. Drape and gloss accepted; colour read as beige
+because a 0.6 subsurface weight washed out the orange. Fix: saturated
+American-cheese orange, subsurface 0.22 with an orange radius, deeper fold
+over the patty edge, slight pooling toward the centre.
+
