@@ -201,3 +201,27 @@ hydrates in about five seconds in the software-rendered test browser.
 - The reference recording and screenshot named in the brief never arrived, so
   the comparison is against the Borba studio photographs in the repo.
 
+
+## Phase 8 (2026-12-03): physical motion model
+
+Reference: the user's screen recording of a 2D side-view builder where the
+burger stays closed, the top bun lifts to admit each ingredient, the
+ingredient falls in under gravity and squashes, the layers beneath dip and
+recover, and the bun drops back with a bounce. Removal pops the layer out
+sideways and the layers above fall onto the gap.
+
+Implemented in `BurgerScene.tsx` with a small event bus per scene
+(`arrive-start`, `impact`, `arrive-end`, `leave`): both buns are always in
+the stack (`composeStack` no longer gates the top bun by step), the camera
+holds a low side view while building, arrivals are staggered per step, and
+drag-and-drop arrivals fall from the drop point. Reduced motion snaps.
+
+Evidence: the container's software GL is too slow to judge motion in
+wall-clock time (canvas screenshot 13 s, rAF median 300 ms), so frames were
+captured with Playwright's paused page clock advanced in fixed steps
+(`apps/burger-site/qa/clockframes.mjs`):
+`assets/ember-motion-patty-drop.jpg` (patty step: lift, fall, land, settle)
+and `assets/ember-motion-remove-tomato.jpg` (tomato pops out, layers above
+fall). Functional pass (`apps/burger-site/qa/builder.mjs`) green: prices,
+stack list, cart line, phone overflow 0, no console or network errors.
+Preview: ember-burger-g9u0wre0e.
