@@ -73,12 +73,12 @@ describe("stack composition", () => {
 
 describe("guided steps", () => {
   const at = (step: number) => composeStack(builderProduct, base, builderStackSpec, step).map((l) => l.kind);
-  it("reveals the burger step by step and lands the top bun only at the finish", () => {
-    expect(at(0)).toEqual(["bun-bottom"]);
-    expect(at(1)).toEqual(["bun-bottom", "mayo"]);
-    expect(at(2)).toEqual(["bun-bottom", "mayo", "patty"]);
-    expect(at(3)).toEqual(["bun-bottom", "mayo", "patty", "cheese"]);
-    expect(at(4)).toEqual(["bun-bottom", "mayo", "patty", "cheese", "pickle", "onion", "tomato", "lettuce"]);
+  it("reveals the fillings step by step while both buns stay on", () => {
+    expect(at(0)).toEqual(["bun-bottom", "bun-top"]);
+    expect(at(1)).toEqual(["bun-bottom", "mayo", "bun-top"]);
+    expect(at(2)).toEqual(["bun-bottom", "mayo", "patty", "bun-top"]);
+    expect(at(3)).toEqual(["bun-bottom", "mayo", "patty", "cheese", "bun-top"]);
+    expect(at(4)).toEqual(["bun-bottom", "mayo", "patty", "cheese", "pickle", "onion", "tomato", "lettuce", "bun-top"]);
     expect(at(FINISH_STEP(builderStackSpec))).toEqual(kinds(base));
   });
   it("prices the whole default build from the first step, so hidden defaults are not surprises", () => {

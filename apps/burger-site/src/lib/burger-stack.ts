@@ -81,13 +81,12 @@ function quantityOf(options: SelectedOption[], optionId: string): number {
 /**
  * Bottom-to-top list of ingredient instances for a configuration. With
  * `upToStep`, only ingredients whose group belongs to that step or an earlier
- * one are included, and the top bun only at the finish step; this is how the
- * guided build reveals the burger progressively.
+ * one are included; the buns are always present so the burger stays a closed
+ * object that opens to let each ingredient in.
  */
 export function composeStack(product: Product, options: SelectedOption[], spec: StackSpec, upToStep?: number): LayerInstance[] {
   const groupOf = new Map(product.optionGroups.flatMap((g) => g.options.map((o) => [o.id, g.id] as const)));
   const visible = (optionId: string) => upToStep === undefined || stepOfGroup(spec, groupOf.get(optionId) ?? "") <= upToStep;
-  const finished = upToStep === undefined || upToStep >= FINISH_STEP(spec);
   const bunChoice = options
     .map((o) => spec.visuals[o.optionId])
     .find((v): v is Extract<VisualRule, { kind: "bun" }> => !!v && v.kind === "bun");
@@ -125,7 +124,7 @@ export function composeStack(product: Product, options: SelectedOption[], spec: 
   return [
     { key: "bun-bottom", kind: "bun-bottom", order: -1, variant: bun.variant, seed: 0 },
     ...middle,
-    ...(finished ? [{ key: "bun-top", kind: "bun-top" as const, order: 1000, variant: bun.variant, seed: 0 }] : []),
+    { key: "bun-top", kind: "bun-top", order: 1000, variant: bun.variant, seed: 0 },
   ];
 }
 

@@ -5,18 +5,21 @@ import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { layoutStack, type LayerInstance, type PlacedLayer } from "@/lib/burger-stack";
-
-/** The subset of drei's OrbitControls the stack needs. */
-type OrbitControlsImpl = { target: THREE.Vector3; enabled: boolean; update: () => void };
 import { gsap, prefersReducedMotion, registerGsap } from "@/lib/motion";
 import { Board, Ingredient } from "./Ingredients";
 import { preloadModels } from "./GltfIngredient";
 
 /**
- * The 3D burger. Every ingredient is a mesh component; positions come from
- * layoutStack, so the picture is a pure function of the configuration.
- * Ingredients drop in when added (from where they were dropped, if dragged),
- * lift out when removed, and can be dragged off the stack to remove them.
+ * The 3D burger, animated like a physical object. Every ingredient is a mesh
+ * component; positions come from layoutStack, so the picture is a pure
+ * function of the configuration.
+ *
+ * Motion model (after the reference recording): the burger stays closed. When
+ * an ingredient arrives, the top bun lifts to make room, the ingredient falls
+ * in from above the frame under gravity, squashes on impact, the layers under
+ * it dip and recover, and the bun drops back onto the stack with a bounce.
+ * When a layer leaves, it pops out and the layers above fall down onto the
+ * gap. Dragged-in ingredients fall from where they were released.
  */
 
 export type BurgerSceneHandle = {
@@ -27,21 +30,55 @@ export type BurgerSceneHandle = {
 type Props = {
   stack: LayerInstance[];
   exploded?: boolean;
-  /** build: camera looks down into the open burger; finish: three-quarter view of the whole burger. */
+  /** build: a low side view while building; finish: a slightly higher three-quarter view. */
   view?: "build" | "finish";
-  /** True while an ingredient tile is being dragged over the stage. */
   dropActive?: boolean;
-  /** Called when a layer is dragged off the burger. Receives the option id. */
   onRemove?: (optionId: string) => void;
-  /** Whether a given instance may be dragged off. */
   removable?: (key: string) => boolean;
   className?: string;
 };
 
 type Displayed = LayerInstance & { leaving: boolean };
 type DropPoint = { client: THREE.Vector2; at: number };
+type StackEvent = { type: "arrive-start" } | { type: "arrive-end" } | { type: "impact"; index: number } | { type: "leave"; index: number };
+type Bus = {
+  listeners: Set<(e: StackEvent) => void>;
+  emit: (e: StackEvent) => void;
+  /** An ingredient started falling. */
+  begin: () => void;
+  /** An ingredient landed; emits arrive-end when nothing else is in the air. */
+  land: () => void;
+};
+
+function makeBus(): Bus {
+  let inflight = 0;
+  const listeners = new Set<(e: StackEvent) => void>();
+  const emit = (e: StackEvent) => listeners.forEach((l) => l(e));
+  return {
+    listeners,
+    emit,
+    begin: () => {
+      inflight++;
+    },
+    land: () => {
+      inflight = Math.max(0, inflight - 1);
+      if (inflight === 0) emit({ type: "arrive-end" });
+    },
+  };
+}
+
+/** Squash a layer on impact: the inner group scales so the drop position is unaffected. */
+function squash(el: THREE.Object3D | null, strength: number, tick: () => void) {
+  if (!el) return;
+  gsap
+    .timeline({ onUpdate: tick })
+    .to(el.scale, { x: 1 + 0.07 * strength, y: 1 - 0.16 * strength, z: 1 + 0.07 * strength, duration: 0.07, ease: "power2.out" })
+    .to(el.scale, { x: 1, y: 1, z: 1, duration: 0.55, ease: "elastic.out(1, 0.45)" });
+}
 
 const EXPLODE_GAP = 0.3;
+const BUN_LIFT = 0.55;
+const DROP_FROM = 3.4;
 const optionIdOf = (key: string) => key.replace(/-\d+$/, "");
 
 export const BurgerScene = forwardRef<BurgerSceneHandle, Props>(function BurgerScene(
@@ -61,7 +98,7 @@ export const BurgerScene = forwardRef<BurgerSceneHandle, Props>(function BurgerS
         shadows="soft"
         dpr={[1, 1.75]}
         frameloop="demand"
-        camera={{ fov: 30, near: 0.1, far: 50, position: [1.9, 2.2, 5.6] }}
+        camera={{ fov: 28, near: 0.1, far: 50, position: [1.2, 1.6, 6.2] }}
         gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}
         style={{ background: "transparent", touchAction: "pan-y" }}
         onCreated={({ gl }) => {
@@ -81,16 +118,7 @@ export const BurgerScene = forwardRef<BurgerSceneHandle, Props>(function BurgerS
             <Lightformer intensity={0.9} form="rect" position={[4, 1.2, 2.5]} scale={[2, 2, 1]} color="#ffffff" />
           </group>
         </Environment>
-        <OrbitControls
-          makeDefault
-          enableZoom={false}
-          enablePan={false}
-          enableDamping
-          dampingFactor={0.08}
-          minPolarAngle={0.5}
-          maxPolarAngle={1.5}
-          rotateSpeed={0.6}
-        />
+        <OrbitControls makeDefault enableZoom={false} enablePan={false} enableDamping dampingFactor={0.08} minPolarAngle={0.9} maxPolarAngle={1.5} rotateSpeed={0.6} />
       </Canvas>
     </div>
   );
@@ -111,7 +139,7 @@ function Lights() {
         shadow-camera-far={20}
         shadow-camera-left={-3}
         shadow-camera-right={3}
-        shadow-camera-top={4}
+        shadow-camera-top={6}
         shadow-camera-bottom={-1}
       />
       <directionalLight position={[-4, 3, -2]} intensity={0.7} color="#ffcfa6" />
@@ -120,7 +148,7 @@ function Lights() {
   );
 }
 
-const HOVER_LIFT = 1.35;
+type OrbitControlsImpl = { target: THREE.Vector3; enabled: boolean; update: () => void };
 
 function Stack({
   stack,
@@ -138,15 +166,22 @@ function Stack({
   const getControls = () => (getState().controls as unknown as OrbitControlsImpl | null) ?? null;
   const group = useRef<THREE.Group>(null);
   const ring = useRef<THREE.Mesh>(null);
+  const [bus] = useState(makeBus);
 
-  // Leaving layers stay mounted until their exit tween ends.
+  // Leaving layers stay mounted until their exit tween ends; arriving layers get an order for staggered drops.
   const [prevStack, setPrevStack] = useState(stack);
   const [leaving, setLeaving] = useState<Displayed[]>([]);
+  const [arrivals, setArrivals] = useState(() => new Map<string, number>());
   if (prevStack !== stack) {
     setPrevStack(stack);
     const next = new Set(stack.map((l) => l.key));
+    const prevKeys = new Set(prevStack.map((l) => l.key));
     const removed = prevStack.filter((l) => !next.has(l.key)).map((l) => ({ ...l, leaving: true }));
     setLeaving((cur) => [...cur.filter((l) => !next.has(l.key)), ...removed.filter((r) => !cur.some((c) => c.key === r.key))]);
+    const next2 = new Map(arrivals);
+    let n = 0;
+    for (const l of stack) if (!prevKeys.has(l.key)) next2.set(l.key, n++);
+    setArrivals(next2);
   }
   const layout = useMemo(() => layoutStack(stack, exploded ? EXPLODE_GAP : 0), [stack, exploded]);
   const displayed = useMemo<Displayed[]>(() => {
@@ -156,11 +191,11 @@ function Stack({
   const placed = useMemo(() => new Map(layout.layers.map((p) => [p.key, p])), [layout]);
   const building = view === "build";
 
-  // Camera framing follows the stack height and the view; cooperative with OrbitControls.
+  // Camera framing follows the stack height; a low side view while building so drops read.
   const frame = () => ({
-    y: layout.height * (building ? 0.5 : 0.45),
-    dist: Math.max(building ? 5.6 : 4.9, layout.height * (building ? 2.4 : 2.75)),
-    phi: building ? 0.8 : 1.12,
+    y: layout.height * 0.5,
+    dist: Math.max(5.4, layout.height * 2.6),
+    phi: building ? 1.22 : 1.1,
   });
   const target = useRef(frame());
   useEffect(() => {
@@ -187,7 +222,6 @@ function Stack({
       controls.update();
       invalidate();
     }
-    // Drop highlight ring and gentle lift of the whole stack
     if (group.current && ring.current) {
       const s = THREE.MathUtils.lerp(group.current.scale.x, dropActive ? 1.025 : 1, 0.15);
       group.current.scale.setScalar(s);
@@ -199,7 +233,6 @@ function Stack({
     }
   });
 
-  // Screen point -> world point on a horizontal plane at `y`.
   const projectToPlane = (clientX: number, clientY: number, y: number) => {
     const rect = gl.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
@@ -222,6 +255,7 @@ function Stack({
           inst={d}
           placed={placed.get(d.key)}
           leaving={d.leaving}
+          arrivalIndex={arrivals.get(d.key) ?? 0}
           onLeft={() => setLeaving((prev) => prev.filter((x) => x.key !== d.key))}
           dropStart={() => {
             const dp = drop.current;
@@ -230,11 +264,11 @@ function Stack({
             return projectToPlane(dp.client.x, dp.client.y, layout.height + 0.6);
           }}
           projectToPlane={projectToPlane}
-          hover={building && d.kind === "bun-top"}
           removable={!!onRemove && (removable ? removable(d.key) : !d.kind.startsWith("bun"))}
           onRemove={() => onRemove?.(optionIdOf(d.key))}
           getControls={getControls}
           invalidate={invalidate}
+          bus={bus}
         />
       ))}
     </group>
@@ -245,7 +279,7 @@ function Layer({
   inst,
   placed,
   leaving,
-  hover = false,
+  arrivalIndex,
   onLeft,
   dropStart,
   projectToPlane,
@@ -253,11 +287,12 @@ function Layer({
   onRemove,
   getControls,
   invalidate,
+  bus,
 }: {
   inst: LayerInstance;
   placed?: PlacedLayer;
   leaving: boolean;
-  hover?: boolean;
+  arrivalIndex: number;
   onLeft: () => void;
   dropStart: () => THREE.Vector3 | null;
   projectToPlane: (x: number, y: number, planeY: number) => THREE.Vector3 | null;
@@ -265,60 +300,123 @@ function Layer({
   onRemove: () => void;
   getControls: () => OrbitControlsImpl | null;
   invalidate: () => void;
+  bus: Bus;
 }) {
   const g = useRef<THREE.Group>(null);
+  const inner = useRef<THREE.Group>(null);
   const known = useRef(false);
-  const lastY = useRef(0);
+  const restY = useRef(0);
+  const indexRef = useRef(0);
+  const lifted = useRef(false);
   const dragging = useRef<{ startY: number; moved: boolean } | null>(null);
+  const isBunTop = inst.kind === "bun-top";
+  const tick = invalidate;
 
-  // Position tweens: enter, move, leave.
+  // Listen to stack events: the bun lifts and settles; layers below an impact dip.
+  useEffect(() => {
+    const on = (e: StackEvent) => {
+      const el = g.current;
+      if (!el || !placed || prefersReducedMotion()) return;
+      if (isBunTop) {
+        if (e.type === "arrive-start" && !lifted.current) {
+          lifted.current = true;
+          gsap.to(el.position, { y: restY.current + BUN_LIFT, duration: 0.28, ease: "power2.out", onUpdate: tick, overwrite: "auto" });
+        }
+        if (e.type === "arrive-end" && lifted.current) {
+          lifted.current = false;
+          gsap
+            .timeline({ onUpdate: tick })
+            .to(el.position, { y: restY.current, duration: 0.3, ease: "power2.in", overwrite: "auto" })
+            .add(() => squash(inner.current, 0.55, tick))
+            .to(el.position, { y: restY.current + 0.05, duration: 0.12, ease: "power1.out" })
+            .to(el.position, { y: restY.current, duration: 0.22, ease: "power2.in" });
+        }
+        return;
+      }
+      if (e.type === "impact" && indexRef.current < e.index && !dragging.current) {
+        const depth = e.index - indexRef.current;
+        const amount = 0.028 * Math.max(0.25, 1 - depth * 0.18);
+        gsap
+          .timeline({ delay: depth * 0.018, onUpdate: tick })
+          .to(el.position, { y: restY.current - amount, duration: 0.09, ease: "power2.out", overwrite: "auto" })
+          .to(el.position, { y: restY.current, duration: 0.45, ease: "elastic.out(1, 0.5)" });
+      }
+    };
+    bus.listeners.add(on);
+    return () => {
+      bus.listeners.delete(on);
+    };
+  }, [bus, isBunTop, placed, tick]);
+
+  // Position: enter (gravity drop), move (fall or rise), leave (pop out).
   useEffect(() => {
     const el = g.current;
     if (!el) return;
     const reduced = prefersReducedMotion();
-    const tick = () => invalidate();
     if (leaving) {
       if (reduced) {
         onLeft();
         return;
       }
-      gsap.to(el.position, { y: lastY.current + 0.9, duration: 0.36, ease: "power2.in", onUpdate: tick, overwrite: true });
-      gsap.to(el.scale, { x: 0.9, y: 0.9, z: 0.9, duration: 0.36, ease: "power2.in", onUpdate: tick, onComplete: onLeft });
+      bus.emit({ type: "leave", index: indexRef.current });
+      const side = Math.random() > 0.5 ? 1 : -1;
+      gsap
+        .timeline({ onUpdate: tick, onComplete: onLeft })
+        .to(el.position, { y: restY.current + 0.35, duration: 0.16, ease: "power2.out", overwrite: true })
+        .to(el.position, { x: side * 2.4, y: restY.current - 0.6, duration: 0.42, ease: "power2.in" }, ">-0.02")
+        .to(el.rotation, { z: side * 0.5, duration: 0.5, ease: "power1.in" }, "<")
+        .to(el.scale, { x: 0.9, y: 0.9, z: 0.9, duration: 0.5 }, "<");
       return;
     }
     if (!placed) return;
-    const restY = placed.y + (hover ? HOVER_LIFT : 0);
-    const restRot = hover ? { x: -0.55, z: 0.12 } : { x: 0, z: 0 };
-    lastY.current = restY;
+    indexRef.current = placed.index;
+    const prevRest = restY.current;
+    restY.current = placed.y;
+    const targetY = placed.y + (isBunTop && lifted.current ? BUN_LIFT : 0);
+
     if (!known.current) {
       known.current = true;
       const from = dropStart();
-      if (reduced) {
-        el.position.set(0, restY, 0);
-        el.rotation.set(restRot.x, 0, restRot.z);
+      if (reduced || inst.kind === "bun-bottom" || (isBunTop && arrivalIndex === 0 && placed.index <= 1)) {
+        el.position.set(0, targetY, 0);
         tick();
         return;
       }
-      el.position.set(from?.x ?? 0, from?.y ?? restY + 1.1, from?.z ?? 0);
-      el.rotation.set(restRot.x, 0, from ? 0.12 : restRot.z);
-      el.scale.setScalar(1.04);
-      gsap.to(el.position, { x: 0, y: restY, z: 0, duration: 0.72, ease: "back.out(1.35)", onUpdate: tick, overwrite: true });
-      gsap.to(el.rotation, { x: restRot.x, z: restRot.z, duration: 0.6, ease: "power2.out", onUpdate: tick });
-      gsap.to(el.scale, { x: 1, y: 1, z: 1, duration: 0.6, ease: "power3.out", onUpdate: tick });
+      // Gravity drop from above the frame (or from the drop point), staggered per arrival.
+      const startY = from ? Math.max(from.y, placed.y + 1.2) : placed.y + DROP_FROM;
+      el.position.set(from?.x ?? 0, startY, from?.z ?? 0);
+      el.rotation.set(0, 0, from ? 0.1 : 0);
+      bus.begin();
+      bus.emit({ type: "arrive-start" });
+      const fall = Math.sqrt((startY - placed.y) / DROP_FROM) * 0.5;
+      gsap
+        .timeline({ delay: 0.12 + arrivalIndex * 0.16, onUpdate: tick })
+        .to(el.position, { x: 0, y: placed.y, z: 0, duration: fall, ease: "power2.in", overwrite: true })
+        .to(el.rotation, { z: 0, duration: fall, ease: "power1.in" }, "<")
+        .add(() => {
+          squash(inner.current, 1, tick);
+          bus.emit({ type: "impact", index: placed.index });
+          bus.land();
+        });
       return;
     }
     if (dragging.current) return;
-    const landing = inst.kind === "bun-top" && !hover && el.rotation.x !== 0;
-    gsap.to(el.position, {
-      y: restY,
-      duration: reduced ? 0 : landing ? 0.9 : 0.6,
-      ease: landing ? "power3.inOut" : "expo.out",
-      delay: reduced ? 0 : Math.min(placed.index * 0.022, 0.2),
-      onUpdate: tick,
-      overwrite: "auto",
-    });
-    gsap.to(el.rotation, { x: restRot.x, z: restRot.z, duration: reduced ? 0 : landing ? 0.9 : 0.6, ease: "power3.inOut", onUpdate: tick, overwrite: "auto" });
-  }, [placed, leaving, hover, inst.kind, onLeft, dropStart, invalidate]);
+    const falling = targetY < prevRest + (isBunTop && lifted.current ? BUN_LIFT : 0) - 0.001;
+    if (reduced) {
+      el.position.y = targetY;
+      tick();
+      return;
+    }
+    if (falling && !isBunTop) {
+      // Layers above a removed one fall onto the gap and land with a small squash.
+      gsap
+        .timeline({ delay: Math.min(placed.index * 0.02, 0.12), onUpdate: tick })
+        .to(el.position, { y: targetY, duration: 0.3, ease: "power2.in", overwrite: "auto" })
+        .add(() => squash(inner.current, 0.6, tick));
+      return;
+    }
+    gsap.to(el.position, { y: targetY, duration: isBunTop && lifted.current ? 0.2 : 0.5, ease: "power3.out", delay: Math.min(placed.index * 0.018, 0.16), onUpdate: tick, overwrite: "auto" });
+  }, [placed, leaving, isBunTop, arrivalIndex, inst.kind, onLeft, dropStart, tick, bus]);
 
   // Drag a layer sideways off the burger to remove it.
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
@@ -333,8 +431,8 @@ function Layer({
       const hit = projectToPlane(ev.clientX, ev.clientY, planeY);
       if (!hit || !dragging.current) return;
       dragging.current.moved = true;
-      gsap.to(el.position, { x: hit.x, z: hit.z, duration: 0.12, ease: "power2.out", onUpdate: invalidate, overwrite: "auto" });
-      invalidate();
+      gsap.to(el.position, { x: hit.x, z: hit.z, duration: 0.12, ease: "power2.out", onUpdate: tick, overwrite: "auto" });
+      tick();
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
@@ -345,10 +443,9 @@ function Layer({
       const wasDrag = dragging.current?.moved;
       dragging.current = null;
       if (wasDrag && r > 1.35) {
-        gsap.to(el.position, { x: el.position.x * 1.6, z: el.position.z * 1.6, y: el.position.y - 0.6, duration: 0.3, ease: "power2.in", onUpdate: invalidate });
         onRemove();
       } else {
-        gsap.to(el.position, { x: 0, z: 0, y: placed.y, duration: 0.5, ease: "back.out(1.2)", onUpdate: invalidate, overwrite: "auto" });
+        gsap.to(el.position, { x: 0, z: 0, y: placed.y, duration: 0.5, ease: "back.out(1.2)", onUpdate: tick, overwrite: "auto" });
       }
     };
     window.addEventListener("pointermove", move);
@@ -358,7 +455,9 @@ function Layer({
 
   return (
     <group ref={g} onPointerDown={onPointerDown} onPointerOver={(e) => removable && ((e.nativeEvent.target as HTMLElement).style.cursor = "grab")} onPointerOut={(e) => ((e.nativeEvent.target as HTMLElement).style.cursor = "")}>
-      <Ingredient kind={inst.kind} variant={inst.variant} seed={inst.seed} />
+      <group ref={inner}>
+        <Ingredient kind={inst.kind} variant={inst.variant} seed={inst.seed} />
+      </group>
     </group>
   );
 }
