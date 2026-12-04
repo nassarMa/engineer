@@ -472,7 +472,7 @@ export function Ingredient({ kind, variant, seed = 0 }: { kind: IngredientKind; 
   );
 }
 
-function ProceduralIngredient({ kind, variant, seed = 0 }: { kind: IngredientKind; variant?: BunVariant; seed?: number }) {
+export function ProceduralIngredient({ kind, variant, seed = 0 }: { kind: IngredientKind; variant?: BunVariant; seed?: number }) {
   switch (kind) {
     case "bun-top":
       return <BunTop variant={variant} />;

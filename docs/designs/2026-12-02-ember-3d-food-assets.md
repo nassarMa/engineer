@@ -225,3 +225,10 @@ and `assets/ember-motion-remove-tomato.jpg` (tomato pops out, layers above
 fall). Functional pass (`apps/burger-site/qa/builder.mjs`) green: prices,
 stack list, cart line, phone overflow 0, no console or network errors.
 Preview: ember-burger-g9u0wre0e.
+
+## Superseded (2026-12-04)
+
+The reference the user wants is a 2D photographic layer stack, not a 3D
+scene; see `2026-12-04-ember-stack-reference-study.md`. The 3D builder stays
+at `/build/3d` for comparison and its baked assets are reused as the source
+of the side-view cut-outs.

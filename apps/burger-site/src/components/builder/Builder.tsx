@@ -10,6 +10,7 @@ import { QUANTITY_MAX, QUANTITY_MIN, defaultSelection, describeSelection, unitPr
 import type { OptionChoice, OptionGroup, SelectedOption } from "@/lib/types";
 import { useCart } from "@/store/cart-store";
 import type { BurgerSceneHandle } from "./three/BurgerScene";
+import { StackStage, type StackStageHandle } from "./StackStage";
 import { Price, delta } from "../ui/Price";
 import { IconArrowLeft, IconArrowRight, IconCheck, IconMinus, IconPlus } from "../ui/Icons";
 
@@ -37,7 +38,12 @@ function detectWebgl(): boolean | null {
 
 type Drag = { optionId: string; x: number; y: number; over: boolean };
 
-export function Builder() {
+/**
+ * engine "layers" (default): photographic side-view cut-outs in the DOM, the
+ * production builder. engine "3d": the Three.js scene, kept at /build/3d for
+ * comparison while the two are evaluated.
+ */
+export function Builder({ engine = "layers" }: { engine?: "layers" | "3d" }) {
   const [options, setOptions] = useState<SelectedOption[]>(() => defaultSelection(product));
   const [step, setStep] = useState(0);
   const [visited, setVisited] = useState(0);
@@ -46,7 +52,8 @@ export function Builder() {
   const [justAdded, setJustAdded] = useState(false);
   const [drag, setDrag] = useState<Drag | null>(null);
   const webgl = useSyncExternalStore(subscribeNoop, detectWebgl, () => null);
-  const sceneRef = useRef<BurgerSceneHandle>(null);
+  const sceneRef = useRef<BurgerSceneHandle | StackStageHandle>(null);
+  const layers = engine === "layers";
   const stageRef = useRef<HTMLDivElement>(null);
   const add = useCart((s) => s.add);
   const showToast = useCart((s) => s.showToast);
@@ -179,7 +186,7 @@ export function Builder() {
       <div className="container-x hidden items-end justify-between gap-4 pb-2 pt-8 lg:flex">
         <div>
           <h1 className="display text-h2 text-cream-50">{t.builder.title}</h1>
-          <p className="mt-1 max-w-[52ch] text-base text-muted">{t.builder.intro3d}</p>
+          <p className="mt-1 max-w-[52ch] text-base text-muted">{layers ? t.builder.intro3d : t.builder.intro3dScene}</p>
         </div>
         <div className="flex items-center gap-2">
           {atFinish ? (
@@ -204,11 +211,22 @@ export function Builder() {
               style={{ background: "radial-gradient(ellipse at 50% 60%, rgba(242,84,27,0.26) 0%, rgba(242,84,27,0.06) 45%, rgba(0,0,0,0) 72%)", opacity: drag?.over ? 1 : 0.75 }}
             />
             <h1 className="display pointer-events-none absolute start-4 top-2 z-10 text-[26px] leading-none text-cream-50 lg:hidden">{t.builder.title}</h1>
-            {webgl === false ? (
+            {layers ? (
+              <StackStage
+                ref={sceneRef}
+                stack={stack}
+                exploded={exploded}
+                view={atFinish ? "finish" : "build"}
+                dropActive={!!drag?.over}
+                onRemove={removeOne}
+                removable={removable}
+                className="h-full w-full"
+              />
+            ) : webgl === false ? (
               <Fallback summary={summary} />
             ) : (
               <BurgerScene
-                ref={sceneRef}
+                ref={sceneRef as React.RefObject<BurgerSceneHandle>}
                 stack={stack}
                 exploded={exploded}
                 view={atFinish ? "finish" : "build"}
@@ -224,7 +242,7 @@ export function Builder() {
             >
               {drag?.over ? t.builder.dropHere : t.builder.dragHint}
             </p>
-            <p className={`pointer-events-none absolute inset-x-0 bottom-4 hidden text-center text-xs text-faint transition-opacity lg:block ${drag ? "opacity-0" : "opacity-100"}`}>{t.builder.gestureHint}</p>
+            <p className={`pointer-events-none absolute inset-x-0 bottom-4 hidden text-center text-xs text-faint transition-opacity lg:block ${drag ? "opacity-0" : "opacity-100"}`}>{layers ? t.builder.gestureHint : t.builder.gestureHint3d}</p>
             <p className="sr-only" aria-live="polite" data-testid="stack-list">
               {stack.map((l) => l.kind.replace(/-/g, " ")).join(", ")}
             </p>

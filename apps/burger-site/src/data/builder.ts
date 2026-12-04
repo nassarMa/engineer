@@ -101,9 +101,9 @@ export const builderStackSpec: StackSpec = {
   ],
 };
 
-/** Thumbnail for an option in the controls, rendered from the same 3D component. */
+/** Thumbnail for an option in the controls: the same side-view cut-out the stack draws. */
 export function builderThumb(optionId: string): string | null {
   const rule = builderStackSpec.visuals[optionId];
   if (!rule) return null;
-  return rule.kind === "bun" ? `/images/ingredients/bun-${rule.variant}.png` : `/images/ingredients/${rule.ingredient}.png`;
+  return rule.kind === "bun" ? `/images/layers/bun-top-${rule.variant}.webp` : `/images/layers/${rule.ingredient}.webp`;
 }

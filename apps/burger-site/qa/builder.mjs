@@ -5,7 +5,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 
 const [base = "http://localhost:3101", out = "./builder-shots"] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch();
 const errors = [];
 const settle = 1600;
 
@@ -48,7 +48,7 @@ await run("desktop", { width: 1440, height: 900 }, async (page, { shot, next, pr
   await shot("04-step-meat");
   await page.getByRole("group", { name: /Smashed beef patty/ }).getByLabel("One more").click();
   await shot("05-double-patty");
-  const stageBox = await page.locator("canvas").first().boundingBox();
+  const stageBox = await page.locator(".stack-stage, canvas").first().boundingBox();
   const tile = await page.locator('[data-tile="bacon"]').boundingBox();
   await page.mouse.move(tile.x + tile.width / 2, tile.y + 30);
   await page.mouse.down();
