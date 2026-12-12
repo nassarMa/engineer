@@ -26,7 +26,7 @@ export function validPhone(phone: string): boolean {
 
 export function validateOrder(cart: Cart, catalog: Record<string, Product>, c: Customer): OrderError[] {
   const errors: OrderError[] = [];
-  const linesOk = cart.lines.every((l) => validateLine(catalog, l.productId, l.choices, l.quantity) === null);
+  const linesOk = cart.lines.every((l) => validateLine(catalog, l.productId, l.choices, l.quantity, l.text) === null);
   if (cart.lines.length === 0 || !linesOk) errors.push("errorEmpty");
   if (c.name.trim().length < 2 || c.name.length > 80) errors.push("errorName");
   if (!validPhone(c.phone)) errors.push("errorPhone");
@@ -63,7 +63,8 @@ export function buildOrderMessage(
   const lines = cart.lines.map((l) => {
     const p = catalog[l.productId];
     const unit = lineUnitPrice(p, l.choices);
-    return `- ${l.quantity} × ${p.name[locale]} (${choiceText(p, l.choices, locale)}) ${money(unit * l.quantity)}`;
+    const details = [choiceText(p, l.choices, locale), ...(l.text ? [`${t("printedName", locale)}: ${l.text}`] : [])];
+    return `- ${l.quantity} × ${p.name[locale]} (${details.join(locale === "ar" ? "، " : ", ")}) ${money(unit * l.quantity)}`;
   });
   const delivery = c.delivery === "ship" ? t("deliveryShip", locale) : t("deliveryPickup", locale);
   const out = [

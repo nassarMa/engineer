@@ -10,7 +10,7 @@ export function ProductCard({ product, locale, tint = 0 }: { product: Product; l
   return (
     <AppLink href={`/${locale}/p/${product.slug}`} className="card">
       <div className="card-art">
-        <ProductArt art={product.art} color={color} title={product.name[locale]} />
+        <ProductArt art={product.art} color={color} title={product.name[locale]} text={product.personal?.sample} />
       </div>
       <div className="card-text">
         <h3 className="card-name">{product.name[locale]}</h3>

@@ -4,10 +4,14 @@ import { ils, type Money } from "./money";
 export type Option = { id: string; name: Text; priceDelta: Money; swatch?: string; default?: boolean };
 export type OptionGroup = { id: string; name: Text; required: true; options: Option[] };
 
-export type Room = "living" | "bath" | "entry";
+export type Room = "living" | "bath" | "entry" | "gifts";
 export type Art =
   | "bookTower" | "floatingBooks" | "towelU" | "archKeys" | "toothbrushBox" | "uShelf"
-  | "showerShelf" | "foldHooks" | "tiltBox" | "phonePocket" | "hookRail" | "sunglassRail";
+  | "showerShelf" | "foldHooks" | "tiltBox" | "phonePocket" | "hookRail" | "sunglassRail"
+  | "doorName" | "calliKey" | "nameKey";
+
+/** A name the customer types, printed into the piece. */
+export type Personal = { label: Text; hint: Text; max: number; sample: string };
 
 export type Product = {
   id: string;
@@ -22,6 +26,7 @@ export type Product = {
   size: Text;
   art: Art;
   optionGroups: OptionGroup[];
+  personal?: Personal;
   available: boolean;
 };
 
@@ -29,6 +34,7 @@ export const ROOMS: { id: Room; name: Text }[] = [
   { id: "living", name: { he: "סלון וספרים", ar: "الصالون والكتب" } },
   { id: "bath", name: { he: "אמבטיה", ar: "الحمّام" } },
   { id: "entry", name: { he: "כניסה", ar: "المدخل" } },
+  { id: "gifts", name: { he: "מתנות עם שם", ar: "هدايا بالاسم" } },
 ];
 
 /** One matte color per piece. The swatch also recolors the product drawing. */
@@ -46,6 +52,18 @@ export const COLOR_GROUP: OptionGroup = {
 
 const tape: Text = { he: "סרט דו-צדדי חזק, בלי קידוח", ar: "شريط لاصق قوي على الوجهين، بدون حفر" };
 const hiddenScrews: Text = { he: "2 ברגים מוסתרים (כלולים)", ar: "برغيان مخفيان (مرفقان)" };
+
+const nameLabel: Text = { he: "השם להדפסה", ar: "الاسم للطباعة" };
+
+const PAIR = (single: Text, pair: Text, delta: number): OptionGroup => ({
+  id: "pack",
+  name: { he: "כמה", ar: "كم قطعة" },
+  required: true,
+  options: [
+    { id: "one", name: single, priceDelta: 0, default: true },
+    { id: "pair", name: pair, priceDelta: ils(delta) },
+  ],
+});
 
 export const PRODUCTS: Product[] = [
   {
@@ -175,7 +193,7 @@ export const PRODUCTS: Product[] = [
     },
     mount: tape,
     size: { he: "כ-10 × 8 × 14 ס״מ", ar: "حوالي 10 × 8 × 14 سم" },
-    optionGroups: [COLOR_GROUP], available: true,
+    optionGroups: [COLOR_GROUP, PAIR({ he: "קופסה אחת", ar: "علبة واحدة" }, { he: "זוג קופסאות", ar: "علبتان" }, 10)], available: true,
   },
   {
     id: "p10", slug: "phone-pocket", art: "phonePocket", room: "living", basePrice: ils(49), material: "PLA",
@@ -212,6 +230,48 @@ export const PRODUCTS: Product[] = [
     mount: hiddenScrews,
     size: { he: "כ-40 × 5 ס״מ", ar: "حوالي 40 × 5 سم" },
     optionGroups: [COLOR_GROUP], available: true,
+  },
+  {
+    id: "p13", slug: "door-frame-name", art: "doorName", room: "gifts", basePrice: ils(59), material: "PLA",
+    name: { he: "שם על משקוף הדלת", ar: "اسم على إطار الباب" },
+    short: { he: "השם של הילד מעל דלת החדר", ar: "اسم الطفل فوق باب غرفته" },
+    description: {
+      he: "אותיות מחוברות שיושבות על המשקוף, כאילו השם מציץ מעל הדלת. מתנה אישית לחדר ילדים, בכל צבע מהרשימה.",
+      ar: "حروف متصلة تجلس على إطار الباب كأن الاسم يطلّ من فوقه. هدية شخصية لغرفة الأطفال، بأي لون من القائمة.",
+    },
+    mount: tape,
+    size: { he: "גובה אותיות כ-8 ס״מ, עד 8 אותיות", ar: "ارتفاع الحروف حوالي 8 سم، حتى 8 حروف" },
+    optionGroups: [COLOR_GROUP],
+    personal: { label: nameLabel, hint: { he: "עד 8 אותיות, בעברית, ערבית או אנגלית", ar: "حتى 8 حروف، بالعربية أو العبرية أو الإنجليزية" }, max: 8, sample: "Noa" },
+    available: true,
+  },
+  {
+    id: "p14", slug: "calligraphy-keychain", art: "calliKey", room: "gifts", basePrice: ils(35), material: "PLA",
+    name: { he: "מחזיק מפתחות בקליגרפיה ערבית", ar: "ميدالية اسم بالخط العربي" },
+    short: { he: "השם בכתב ערבי יפה, ביד", ar: "الاسم بخط عربي جميل، في اليد" },
+    description: {
+      he: "השם שלך בקליגרפיה ערבית, מודפס כחתיכה אחת עם טבעת. מתנה קטנה ואישית, וזוג במחיר מיוחד.",
+      ar: "اسمك بالخط العربي، مطبوع كقطعة واحدة مع حلقة. هدية صغيرة وشخصية، والزوج بسعر خاص.",
+    },
+    mount: { he: "עם טבעת מתכת למפתחות", ar: "مع حلقة معدنية للمفاتيح" },
+    size: { he: "כ-7 × 3 ס״מ", ar: "حوالي 7 × 3 سم" },
+    optionGroups: [COLOR_GROUP, PAIR({ he: "אחד", ar: "واحدة" }, { he: "שניים (59 ₪)", ar: "اثنتان (59 ₪)" }, 24)],
+    personal: { label: nameLabel, hint: { he: "שם אחד בערבית, עד 10 אותיות", ar: "اسم واحد بالعربية، حتى 10 حروف" }, max: 10, sample: "نور" },
+    available: true,
+  },
+  {
+    id: "p15", slug: "name-keychain", art: "nameKey", room: "gifts", basePrice: ils(29), material: "PLA",
+    name: { he: "מחזיק מפתחות עם שם", ar: "ميدالية مفاتيح بالاسم" },
+    short: { he: "שם עם מסגרת, מתנה קטנה", ar: "اسم بإطار، هدية صغيرة" },
+    description: {
+      he: "השם מודפס עם מסגרת סביבו, בעברית, ערבית או אנגלית. מתאים גם להזמנות גדולות לאירועים.",
+      ar: "الاسم مطبوع مع إطار حوله، بالعربية أو العبرية أو الإنجليزية. مناسب أيضاً للطلبات الكبيرة للمناسبات.",
+    },
+    mount: { he: "עם טבעת מתכת למפתחות", ar: "مع حلقة معدنية للمفاتيح" },
+    size: { he: "כ-6 × 2.5 ס״מ", ar: "حوالي 6 × 2.5 سم" },
+    optionGroups: [COLOR_GROUP],
+    personal: { label: nameLabel, hint: { he: "עד 10 אותיות", ar: "حتى 10 حروف" }, max: 10, sample: "Lina" },
+    available: true,
   },
 ];
 

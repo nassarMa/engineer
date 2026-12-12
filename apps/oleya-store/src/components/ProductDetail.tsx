@@ -3,7 +3,7 @@
 import { AppLink } from "./AppLink";
 import { useState } from "react";
 import { COLOR_GROUP, defaultChoices, type Product } from "@/lib/catalog";
-import { MAX_QTY } from "@/lib/cart";
+import { MAX_QTY, cleanText } from "@/lib/cart";
 import { t, type Locale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { lineUnitPrice, type Choice } from "@/lib/pricing";
@@ -15,6 +15,10 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
   const [choices, setChoices] = useState<Choice[]>(() => defaultChoices(product));
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
+  const [name, setName] = useState("");
+  const [nameError, setNameError] = useState(false);
+  const personal = product.personal;
+  const printed = cleanText(name);
 
   const pick = (groupId: string, optionId: string) => {
     setAdded(false);
@@ -27,7 +31,7 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
   return (
     <article className="product">
       <div className="product-art">
-        <ProductArt art={product.art} color={swatch} title={product.name[locale]} />
+        <ProductArt art={product.art} color={swatch} title={product.name[locale]} text={printed || personal?.sample} />
       </div>
       <div className="product-info">
         <h1 className="product-name">{product.name[locale]}</h1>
@@ -59,6 +63,23 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
           </fieldset>
         ))}
 
+        {personal && (
+          <label className="field name-field">
+            <span>{personal.label[locale]}</span>
+            <input
+              value={name}
+              maxLength={personal.max + 4}
+              placeholder={personal.sample}
+              aria-invalid={nameError}
+              aria-describedby={`${product.id}-name-hint`}
+              onChange={(e) => { setName(e.target.value); setAdded(false); setNameError(false); }}
+            />
+            <small id={`${product.id}-name-hint`} className={nameError ? "form-error" : "muted"}>
+              {nameError ? t("textNeeded", locale) : personal.hint[locale]}
+            </small>
+          </label>
+        )}
+
         <div className="buy-row">
           <div className="stepper" role="group" aria-label={t("quantity", locale)}>
             <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label={t("less", locale)} disabled={qty <= 1}>−</button>
@@ -69,7 +90,11 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
             type="button"
             className="btn btn-primary"
             onClick={() => {
-              dispatch({ type: "add", productId: product.id, choices, quantity: qty });
+              if (personal && (!printed || [...printed].length > personal.max)) {
+                setNameError(true);
+                return;
+              }
+              dispatch({ type: "add", productId: product.id, choices, quantity: qty, ...(personal ? { text: printed } : {}) });
               setAdded(true);
             }}
           >

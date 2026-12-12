@@ -5,10 +5,20 @@ import type { Art } from "@/lib/catalog";
  * chosen filament color, so the picture always matches the selection.
  * Replace with real photos product by product.
  */
-type Props = { art: Art; color: string; title: string; className?: string };
+type Props = { art: Art; color: string; title: string; className?: string; text?: string };
 
 const LINE = "rgba(22,21,21,.22)";
+const EDGE = "rgba(22,21,21,.4)";
 const SHADOW = "rgba(22,21,21,.07)";
+const FONT = "var(--f-jost), var(--f-he-display), var(--f-ar-display), sans-serif";
+const CALLI = "var(--f-ar-display), var(--f-he-display), serif";
+
+/** Font size that keeps a typed name inside the drawing. */
+function fit(text: string, max: number, width: number): number {
+  const n = Math.max(1, [...text].length);
+  return Math.min(max, Math.round(width / (n * 0.6)));
+}
+
 const BOOKS = ["#C9B7A6", "#8E8178", "#E9DFD5", "#5E5550", "#B5A495", "#D8CBBE"];
 
 function shade(hex: string, amount: number): string {
@@ -18,18 +28,18 @@ function shade(hex: string, amount: number): string {
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
 }
 
-export function ProductArt({ art, color, title, className }: Props) {
+export function ProductArt({ art, color, title, className, text = "" }: Props) {
   const c = color;
   const dark = shade(color, -22);
   const p = { fill: c, stroke: LINE, strokeWidth: 1.5 };
   return (
     <svg viewBox="0 0 400 400" role="img" aria-label={title} className={className}>
-      {DRAW[art]({ c, dark, p })}
+      {DRAW[art]({ c, dark, p, text })}
     </svg>
   );
 }
 
-type D = { c: string; dark: string; p: { fill: string; stroke: string; strokeWidth: number } };
+type D = { c: string; dark: string; p: { fill: string; stroke: string; strokeWidth: number }; text: string };
 
 const DRAW: Record<Art, (d: D) => React.ReactNode> = {
   bookTower: ({ p, dark }) => (
@@ -202,6 +212,40 @@ const DRAW: Record<Art, (d: D) => React.ReactNode> = {
       ))}
       <rect x="72" y="118" width="256" height="16" rx="8" {...p} />
       <ellipse cx="200" cy="214" rx="130" ry="5" fill={SHADOW} />
+    </g>
+  ),
+  doorName: ({ c, dark, text }) => (
+    <g>
+      <rect x="70" y="150" width="260" height="250" fill="#EFE7DF" stroke={LINE} strokeWidth="1.5" />
+      <rect x="90" y="170" width="220" height="230" fill="#E6DBD0" stroke={LINE} strokeWidth="1.5" />
+      <circle cx="285" cy="290" r="7" fill="#B5A495" />
+      <rect x="60" y="138" width="280" height="14" fill="#F7F2EC" stroke={LINE} strokeWidth="1.5" />
+      <text x="200" y="136" textAnchor="middle" fontFamily={FONT} fontWeight="700" fontSize={fit(text, 96, 300)}
+        fill={c} stroke={EDGE} strokeWidth="3" paintOrder="stroke">{text}</text>
+    </g>
+  ),
+  calliKey: ({ c, dark, p, text }) => (
+    <g>
+      <ellipse cx="205" cy="300" rx="140" ry="12" fill={SHADOW} />
+      <circle cx="70" cy="200" r="34" fill="none" stroke="#9C948E" strokeWidth="7" />
+      <path d="M96 176 C150 120 300 120 340 175 C360 205 340 245 300 255 C220 275 140 270 100 235 C88 222 86 200 96 176 Z" {...p} />
+      <circle cx="104" cy="200" r="9" fill="#FBF8F5" stroke={LINE} strokeWidth="1.5" />
+      <text x="225" y="222" textAnchor="middle" fontFamily={CALLI} fontWeight="700" fontSize={fit(text, 92, 210)}
+        fill={dark} direction="rtl">{text}</text>
+    </g>
+  ),
+  nameKey: ({ c, dark, text }) => (
+    <g>
+      <ellipse cx="210" cy="290" rx="150" ry="12" fill={SHADOW} />
+      <circle cx="62" cy="200" r="32" fill="none" stroke="#9C948E" strokeWidth="7" />
+      <circle cx="96" cy="200" r="14" fill={c} stroke={dark} strokeWidth="2" />
+      <circle cx="96" cy="200" r="6" fill="#FBF8F5" />
+      <text x="225" y="232" textAnchor="middle" fontFamily={FONT} fontWeight="700" fontSize={fit(text, 96, 240)}
+        fill={EDGE} stroke={EDGE} strokeWidth="30" strokeLinejoin="round" paintOrder="stroke">{text}</text>
+      <text x="225" y="232" textAnchor="middle" fontFamily={FONT} fontWeight="700" fontSize={fit(text, 96, 240)}
+        fill={c} stroke={c} strokeWidth="26" strokeLinejoin="round" paintOrder="stroke">{text}</text>
+      <text x="225" y="232" textAnchor="middle" fontFamily={FONT} fontWeight="700" fontSize={fit(text, 96, 240)}
+        fill={dark}>{text}</text>
     </g>
   ),
 };

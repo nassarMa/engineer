@@ -68,11 +68,11 @@ export function CartView({ locale }: { locale: Locale }) {
               return (
                 <li key={l.key} className="line">
                   <AppLink href={`/${locale}/p/${p.slug}`} className="line-art">
-                    <ProductArt art={p.art} color={color?.swatch ?? "#F4F1EC"} title={p.name[locale]} />
+                    <ProductArt art={p.art} color={color?.swatch ?? "#F4F1EC"} title={p.name[locale]} text={l.text} />
                   </AppLink>
                   <div className="line-text">
                     <p className="line-name">{p.name[locale]}</p>
-                    <p className="line-opts">{[color?.name[locale], ...extras].filter(Boolean).join(" / ")}</p>
+                    <p className="line-opts">{[color?.name[locale], ...extras, l.text && `${t("printedName", locale)}: ${l.text}`].filter(Boolean).join(" / ")}</p>
                     <div className="line-actions">
                       <div className="stepper stepper-small" role="group" aria-label={t("quantity", locale)}>
                         <button type="button" aria-label={t("less", locale)} disabled={l.quantity <= 1}

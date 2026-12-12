@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG, PRODUCTS, defaultChoices } from "@/lib/catalog";
-import { MAX_QTY, lineKey, makeReducer, sanitize, validateLine } from "@/lib/cart";
+import { MAX_QTY, cleanText, lineKey, makeReducer, sanitize, validateLine } from "@/lib/cart";
 import { formatMoney } from "@/lib/money";
 import { buildOrderMessage, cartItemsTotal, makeRef, validateOrder, whatsappLink, type Customer } from "@/lib/order";
 import { fromPrice, lineUnitPrice } from "@/lib/pricing";
@@ -15,7 +15,7 @@ describe("catalog", () => {
     expect(new Set(PRODUCTS.map((p) => p.slug)).size).toBe(PRODUCTS.length);
     for (const p of PRODUCTS) {
       expect(Number.isInteger(p.basePrice)).toBe(true);
-      expect(validateLine(CATALOG, p.id, defaultChoices(p), 1)).toBeNull();
+      expect(validateLine(CATALOG, p.id, defaultChoices(p), 1, p.personal?.sample)).toBeNull();
       for (const g of p.optionGroups) for (const o of g.options) expect(Number.isInteger(o.priceDelta)).toBe(true);
     }
   });
@@ -112,5 +112,37 @@ describe("order", () => {
   });
   it("makes short references", () => {
     expect(makeRef(1_765_000_000_000, 0.5)).toMatch(/^OL-[0-9A-Z]{5}$/);
+  });
+});
+
+describe("printed names", () => {
+  const keychain = CATALOG.p14;
+  const choices = defaultChoices(keychain);
+  const reducer = makeReducer(CATALOG);
+
+  it("needs a clean name of the right length on personal pieces only", () => {
+    expect(validateLine(CATALOG, "p14", choices, 1, "نور")).toBeNull();
+    expect(validateLine(CATALOG, "p14", choices, 1, undefined)).toBe("bad-text");
+    expect(validateLine(CATALOG, "p14", choices, 1, "  ")).toBe("bad-text");
+    expect(validateLine(CATALOG, "p14", choices, 1, " نور")).toBe("bad-text");
+    expect(validateLine(CATALOG, "p14", choices, 1, "a".repeat(11))).toBe("bad-text");
+    expect(validateLine(CATALOG, "p01", defaultChoices(CATALOG.p01), 1, "Noa")).toBe("bad-text");
+    expect(cleanText("  Lina \n Haddad ")).toBe("Lina Haddad");
+  });
+
+  it("keeps two names as two lines and prices the pair", () => {
+    let cart = reducer({ lines: [] }, { type: "add", productId: "p14", choices, quantity: 1, text: "نور" });
+    cart = reducer(cart, { type: "add", productId: "p14", choices, quantity: 1, text: "ليا" });
+    cart = reducer(cart, { type: "add", productId: "p14", choices, quantity: 1, text: "نور" });
+    expect(cart.lines.map((l) => [l.text, l.quantity])).toEqual([["نور", 2], ["ليا", 1]]);
+    const pair = [choices[0], { groupId: "pack", optionId: "pair" }];
+    expect(lineUnitPrice(keychain, pair)).toBe(5900);
+  });
+
+  it("puts the name in the order message and survives a reload", () => {
+    const cart = reducer({ lines: [] }, { type: "add", productId: "p15", choices: defaultChoices(CATALOG.p15), quantity: 1, text: "Lina" });
+    expect(sanitize(CATALOG, JSON.parse(JSON.stringify(cart))).cart).toEqual(cart);
+    const msg = buildOrderMessage(cart, CATALOG, { name: "A", phone: "0501234567", city: "", delivery: "pickup", note: "" }, "he", "OL-1");
+    expect(msg).toContain("שם: Lina");
   });
 });

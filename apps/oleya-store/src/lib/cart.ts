@@ -4,14 +4,20 @@ import type { Choice } from "./pricing";
 export const MAX_QTY = 20;
 export const STORAGE_KEY = "oleya.cart.v1";
 
-export type CartLine = { key: string; productId: string; choices: Choice[]; quantity: number };
+export type CartLine = { key: string; productId: string; choices: Choice[]; quantity: number; text?: string };
 export type Cart = { lines: CartLine[] };
 
-export type AddError = "unknown-product" | "unavailable" | "bad-choice" | "missing-choice" | "bad-quantity";
+export type AddError = "unknown-product" | "unavailable" | "bad-choice" | "missing-choice" | "bad-quantity" | "bad-text";
 
-export function lineKey(productId: string, choices: Choice[]): string {
+export function lineKey(productId: string, choices: Choice[], text?: string): string {
   const parts = [...choices].sort((a, b) => a.groupId.localeCompare(b.groupId)).map((c) => `${c.groupId}=${c.optionId}`);
-  return `${productId}|${parts.join("&")}`;
+  const name = text ? `|t=${encodeURIComponent(text)}` : "";
+  return `${productId}|${parts.join("&")}${name}`;
+}
+
+/** A printed name: trimmed, inner spaces collapsed, no line breaks. */
+export function cleanText(text: unknown): string {
+  return typeof text === "string" ? text.replace(/\s+/g, " ").trim() : "";
 }
 
 /** Checks a line against the catalog. Returns null when it can be bought. */
@@ -20,6 +26,7 @@ export function validateLine(
   productId: string,
   choices: Choice[],
   quantity: number,
+  text?: string,
 ): AddError | null {
   const product = catalog[productId];
   if (!product) return "unknown-product";
@@ -35,11 +42,15 @@ export function validateLine(
     seen.add(c.groupId);
   }
   if (product.optionGroups.some((g) => g.required && !seen.has(g.id))) return "missing-choice";
+  const name = cleanText(text);
+  if (product.personal ? !name || name !== text || [...name].length > product.personal.max : text !== undefined) {
+    return "bad-text";
+  }
   return null;
 }
 
 export type CartAction =
-  | { type: "add"; productId: string; choices: Choice[]; quantity: number }
+  | { type: "add"; productId: string; choices: Choice[]; quantity: number; text?: string }
   | { type: "setQty"; key: string; quantity: number }
   | { type: "remove"; key: string }
   | { type: "restore"; line: CartLine; index: number }
@@ -50,14 +61,16 @@ export function makeReducer(catalog: Record<string, Product>) {
   return function reducer(cart: Cart, action: CartAction): Cart {
     switch (action.type) {
       case "add": {
-        if (validateLine(catalog, action.productId, action.choices, action.quantity)) return cart;
-        const key = lineKey(action.productId, action.choices);
+        if (validateLine(catalog, action.productId, action.choices, action.quantity, action.text)) return cart;
+        const key = lineKey(action.productId, action.choices, action.text);
         const existing = cart.lines.find((l) => l.key === key);
         if (existing) {
           const quantity = Math.min(MAX_QTY, existing.quantity + action.quantity);
           return { lines: cart.lines.map((l) => (l.key === key ? { ...l, quantity } : l)) };
         }
-        return { lines: [...cart.lines, { key, productId: action.productId, choices: action.choices, quantity: action.quantity }] };
+        const line: CartLine = { key, productId: action.productId, choices: action.choices, quantity: action.quantity };
+        if (action.text !== undefined) line.text = action.text;
+        return { lines: [...cart.lines, line] };
       }
       case "setQty": {
         if (!Number.isFinite(action.quantity)) return cart;
@@ -89,11 +102,13 @@ export function sanitize(catalog: Record<string, Product>, raw: unknown): { cart
   for (const l of input.lines as CartLine[]) {
     const ok =
       l && typeof l.productId === "string" && Array.isArray(l.choices) &&
-      validateLine(catalog, l.productId, l.choices, l.quantity) === null;
+      validateLine(catalog, l.productId, l.choices, l.quantity, l.text) === null;
     if (!ok) { dropped++; continue; }
-    const key = lineKey(l.productId, l.choices);
+    const key = lineKey(l.productId, l.choices, l.text);
     if (lines.some((x) => x.key === key)) { dropped++; continue; }
-    lines.push({ key, productId: l.productId, choices: l.choices, quantity: l.quantity });
+    const line: CartLine = { key, productId: l.productId, choices: l.choices, quantity: l.quantity };
+    if (l.text !== undefined) line.text = l.text;
+    lines.push(line);
   }
   return { cart: { lines }, dropped };
 }
