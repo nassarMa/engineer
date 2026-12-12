@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import { CATALOG, PRODUCTS, defaultChoices } from "@/lib/catalog";
+import { MAX_QTY, lineKey, makeReducer, sanitize, validateLine } from "@/lib/cart";
+import { formatMoney } from "@/lib/money";
+import { buildOrderMessage, cartItemsTotal, makeRef, validateOrder, whatsappLink, type Customer } from "@/lib/order";
+import { fromPrice, lineUnitPrice } from "@/lib/pricing";
+
+const reduce = makeReducer(CATALOG);
+const shelf = CATALOG.p06; // U shelf: color + length
+const tower = CATALOG.p01;
+const sand = { groupId: "color", optionId: "sand" };
+
+describe("catalog", () => {
+  it("has integer prices, unique slugs, and a default for every group", () => {
+    expect(new Set(PRODUCTS.map((p) => p.slug)).size).toBe(PRODUCTS.length);
+    for (const p of PRODUCTS) {
+      expect(Number.isInteger(p.basePrice)).toBe(true);
+      expect(validateLine(CATALOG, p.id, defaultChoices(p), 1)).toBeNull();
+      for (const g of p.optionGroups) for (const o of g.options) expect(Number.isInteger(o.priceDelta)).toBe(true);
+    }
+  });
+});
+
+describe("pricing", () => {
+  it("adds option deltas to the base price", () => {
+    expect(lineUnitPrice(shelf, [sand, { groupId: "length", optionId: "60" }])).toBe(9900);
+    expect(fromPrice(shelf)).toBe(6900);
+  });
+  it("rejects an option from another product", () => {
+    expect(() => lineUnitPrice(tower, [{ groupId: "length", optionId: "60" }])).toThrow();
+  });
+  it("formats shekels without floats", () => {
+    expect(formatMoney(16900, "he")).toContain("169");
+    expect(() => formatMoney(1.5, "he")).toThrow();
+  });
+});
+
+describe("cart reducer", () => {
+  it("merges identical choices and splits different ones", () => {
+    let cart = reduce({ lines: [] }, { type: "add", productId: "p01", choices: [sand], quantity: 1 });
+    cart = reduce(cart, { type: "add", productId: "p01", choices: [sand], quantity: 2 });
+    cart = reduce(cart, { type: "add", productId: "p01", choices: [{ groupId: "color", optionId: "black" }], quantity: 1 });
+    expect(cart.lines.map((l) => l.quantity)).toEqual([3, 1]);
+  });
+  it("refuses missing or foreign choices and bad quantities", () => {
+    const empty = { lines: [] };
+    expect(reduce(empty, { type: "add", productId: "p06", choices: [sand], quantity: 1 })).toBe(empty);
+    expect(reduce(empty, { type: "add", productId: "p01", choices: [{ groupId: "color", optionId: "gold" }], quantity: 1 })).toBe(empty);
+    expect(reduce(empty, { type: "add", productId: "p01", choices: [sand], quantity: 0 })).toBe(empty);
+    expect(reduce(empty, { type: "add", productId: "nope", choices: [], quantity: 1 })).toBe(empty);
+  });
+  it("keeps quantity within bounds", () => {
+    let cart = reduce({ lines: [] }, { type: "add", productId: "p01", choices: [sand], quantity: 19 });
+    cart = reduce(cart, { type: "add", productId: "p01", choices: [sand], quantity: 5 });
+    expect(cart.lines[0].quantity).toBe(MAX_QTY);
+    cart = reduce(cart, { type: "setQty", key: cart.lines[0].key, quantity: -3 });
+    expect(cart.lines[0].quantity).toBe(1);
+  });
+  it("restores a removed line in its place", () => {
+    let cart = reduce({ lines: [] }, { type: "add", productId: "p01", choices: [sand], quantity: 1 });
+    cart = reduce(cart, { type: "add", productId: "p03", choices: [sand], quantity: 1 });
+    const removed = cart.lines[0];
+    cart = reduce(cart, { type: "remove", key: removed.key });
+    cart = reduce(cart, { type: "restore", line: removed, index: 0 });
+    expect(cart.lines.map((l) => l.productId)).toEqual(["p01", "p03"]);
+  });
+  it("drops stale lines when loading from storage", () => {
+    const raw = {
+      lines: [
+        { productId: "p01", choices: [sand], quantity: 2 },
+        { productId: "gone", choices: [], quantity: 1 },
+        { productId: "p06", choices: [sand], quantity: 1 },
+      ],
+    };
+    const { cart, dropped } = sanitize(CATALOG, raw);
+    expect(dropped).toBe(2);
+    expect(cart.lines[0].key).toBe(lineKey("p01", [sand]));
+    expect(sanitize(CATALOG, "garbage").cart.lines).toEqual([]);
+    const junk = { version: 1, lines: [{ productId: "p02", choices: [null], quantity: 1 }] };
+    expect(() => sanitize(CATALOG, junk)).not.toThrow();
+  });
+});
+
+describe("order", () => {
+  const customer: Customer = { name: "  Lina ", phone: "050-123-4567", city: "Haifa", delivery: "ship", note: "" };
+  let cart = reduce({ lines: [] }, { type: "add", productId: "p01", choices: [sand], quantity: 1 });
+  cart = reduce(cart, { type: "add", productId: "p06", choices: [sand, { groupId: "length", optionId: "45" }], quantity: 2 });
+
+  it("totals are the sum of the lines", () => {
+    expect(cartItemsTotal(cart, CATALOG)).toBe(16900 + 2 * 8900);
+  });
+  it("validates the customer", () => {
+    expect(validateOrder(cart, CATALOG, customer)).toEqual([]);
+    expect(validateOrder({ lines: [] }, CATALOG, { ...customer, name: "", phone: "12", city: "" })).toEqual([
+      "errorEmpty", "errorName", "errorPhone", "errorCity",
+    ]);
+    expect(validateOrder(cart, CATALOG, { ...customer, delivery: "pickup", city: "" })).toEqual([]);
+  });
+  it("writes the Hebrew receipt", () => {
+    expect(buildOrderMessage(cart, CATALOG, customer, "he", "OL-ABC1")).toMatchSnapshot();
+  });
+  it("writes the Arabic receipt", () => {
+    expect(buildOrderMessage(cart, CATALOG, { ...customer, delivery: "pickup", note: "ببطء" }, "ar", "OL-ABC1")).toMatchSnapshot();
+  });
+  it("builds a wa.me link only for a real number", () => {
+    expect(whatsappLink(undefined, "hi")).toBeNull();
+    expect(whatsappLink("123", "hi")).toBeNull();
+    expect(whatsappLink("0501234567", "hi")).toBeNull();
+    const href = whatsappLink("+972 50-000-0000", "שלום\nOL")!;
+    expect(href.startsWith("https://wa.me/972500000000?text=")).toBe(true);
+    expect(decodeURIComponent(href.split("text=")[1])).toBe("שלום\nOL");
+  });
+  it("makes short references", () => {
+    expect(makeRef(1_765_000_000_000, 0.5)).toMatch(/^OL-[0-9A-Z]{5}$/);
+  });
+});

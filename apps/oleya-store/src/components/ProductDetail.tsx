@@ -1,0 +1,94 @@
+"use client";
+
+import { AppLink } from "./AppLink";
+import { useState } from "react";
+import { COLOR_GROUP, defaultChoices, type Product } from "@/lib/catalog";
+import { MAX_QTY } from "@/lib/cart";
+import { t, type Locale } from "@/lib/i18n";
+import { formatMoney } from "@/lib/money";
+import { lineUnitPrice, type Choice } from "@/lib/pricing";
+import { useCart } from "./CartProvider";
+import { ProductArt } from "./ProductArt";
+
+export function ProductDetail({ product, locale }: { product: Product; locale: Locale }) {
+  const { dispatch } = useCart();
+  const [choices, setChoices] = useState<Choice[]>(() => defaultChoices(product));
+  const [qty, setQty] = useState(1);
+  const [added, setAdded] = useState(false);
+
+  const pick = (groupId: string, optionId: string) => {
+    setAdded(false);
+    setChoices((cs) => cs.map((c) => (c.groupId === groupId ? { groupId, optionId } : c)));
+  };
+  const colorId = choices.find((c) => c.groupId === "color")?.optionId;
+  const swatch = COLOR_GROUP.options.find((o) => o.id === colorId)?.swatch ?? "#F4F1EC";
+  const unit = lineUnitPrice(product, choices);
+
+  return (
+    <article className="product">
+      <div className="product-art">
+        <ProductArt art={product.art} color={swatch} title={product.name[locale]} />
+      </div>
+      <div className="product-info">
+        <h1 className="product-name">{product.name[locale]}</h1>
+        <p className="product-price" aria-live="polite">{formatMoney(unit * qty, locale)}</p>
+        <p className="product-desc">{product.description[locale]}</p>
+
+        {product.optionGroups.map((g) => (
+          <fieldset key={g.id} className="option-group">
+            <legend>{g.name[locale]}</legend>
+            <div className={g.id === "color" ? "swatches" : "chips"}>
+              {g.options.map((o) => {
+                const selected = choices.some((c) => c.groupId === g.id && c.optionId === o.id);
+                return (
+                  <label key={o.id} className={g.id === "color" ? "swatch" : "chip"} data-selected={selected}>
+                    <input
+                      type="radio"
+                      name={g.id}
+                      value={o.id}
+                      checked={selected}
+                      onChange={() => pick(g.id, o.id)}
+                    />
+                    {o.swatch && <span className="swatch-dot" style={{ background: o.swatch }} aria-hidden />}
+                    <span>{o.name[locale]}</span>
+                    {o.priceDelta > 0 && <span className="delta">+{formatMoney(o.priceDelta, locale)}</span>}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        ))}
+
+        <div className="buy-row">
+          <div className="stepper" role="group" aria-label={t("quantity", locale)}>
+            <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label={t("less", locale)} disabled={qty <= 1}>−</button>
+            <output aria-live="polite">{qty}</output>
+            <button type="button" onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))} aria-label={t("more", locale)} disabled={qty >= MAX_QTY}>+</button>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              dispatch({ type: "add", productId: product.id, choices, quantity: qty });
+              setAdded(true);
+            }}
+          >
+            {added ? t("added", locale) : t("addToCart", locale)}
+          </button>
+        </div>
+        {added && (
+          <p className="added-note">
+            <AppLink href={`/${locale}/cart`}>{t("cart", locale)}</AppLink>
+          </p>
+        )}
+
+        <dl className="specs">
+          <div><dt>{t("material", locale)}</dt><dd>{product.material} {locale === "he" ? "מט" : "مطفي"}</dd></div>
+          <div><dt>{t("mount", locale)}</dt><dd>{product.mount[locale]}</dd></div>
+          <div><dt>{t("size", locale)}</dt><dd>{product.size[locale]}</dd></div>
+          <div><dt>{t("makeTime", locale)}</dt><dd>{t("makeTimeValue", locale)}</dd></div>
+        </dl>
+      </div>
+    </article>
+  );
+}

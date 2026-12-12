@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+
+# preview build (scripts/preview.mjs)
+/.next-preview/
+/preview/
+/out/
