@@ -93,6 +93,43 @@ and any payment setup only on Nassar's yes. Rollback: `scripts/vercel.sh rollbac
 4. Screenshots, review, commit on `claude/project-thread-4xfbr5`.
 5. After his answers: real number, prices, photos; preview deploy; then production on his yes.
 
+## Version 2: the print hero and real pictures (2026-12-12)
+
+The owner asked for a site at a much higher level before choosing how customers
+pay: strong images, animation, 3D, a printer that builds a product as the
+visitor scrolls, and Arabic as the default language with Hebrew second.
+
+**Language.** Arabic is the default (`DEFAULT_LOCALE` in `src/lib/i18n.ts`):
+the site root and the preview open in Arabic; Hebrew stays at `/he`.
+
+**Print hero.** `webgl-3d` asks first whether real-time 3D is needed. It is
+not: the visitor only scrubs one fixed camera move, and nothing is rotated or
+configured. So the printer and the book tower are rendered offline
+(`render/printer.py`, Blender Cycles, 120 frames) and drawn on a canvas,
+frame by frame, from the scroll position (GSAP ScrollTrigger, `scrub`), with
+four text beats on the same timeline and a print-progress meter. This costs
+no WebGL, looks like a film render on every phone, and degrades cleanly:
+before scripts run, and with reduced motion, the section is a normal block
+showing the finished print and all four texts. Frames load coarse-to-fine
+(every 16th, then 8th, 4th, 2nd, 1st), six at a time, and the nearest loaded
+frame is drawn, so scrubbing works from the first second.
+
+**Pictures.** Every product is modelled in code (`render/products.py`) and
+rendered in one studio in each of the four catalog colours, so the colour
+picker on a product page swaps the real picture. Cards show one colour and
+cross-fade to a second on hover. These are renders of our designs, not
+photos: the demo banner says so, and real photos of real prints should
+replace or join them before launch (`asset-direction-and-images`: never
+present a generated picture as the real product).
+
+**Motion budget** (`motion-design`): one scroll-driven scene; everything else
+is small (card rise on entry, 0.5 s cross-fades, a 6 px lift on hover). All
+of it is off under `prefers-reduced-motion`.
+
+**Weight.** 120 frames at 900 x 1125 WebP and 60 product pictures at
+800 x 1000. The hero's first frame and the finished-print poster load first;
+product pictures are lazy.
+
 ## Open questions
 - WhatsApp only for now, or card payment from day one (needs a business number)?
 - Hebrew and Arabic both, Hebrew first?

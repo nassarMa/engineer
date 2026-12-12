@@ -12,7 +12,7 @@ const plexAr = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500"
 
 export const metadata: Metadata = {
   title: "Oleya Studio",
-  description: "פריטי עיצוב וסידור לבית בהדפסת תלת מימד · قطع تصميم وتنظيم للبيت بطباعة ثلاثية الأبعاد",
+  description: "قطع تصميم وتنظيم للبيت بطباعة ثلاثية الأبعاد · פריטי עיצוב וסידור לבית בהדפסת תלת מימד",
 };
 
 export const viewport: Viewport = { themeColor: "#ECDFD6" };
@@ -20,7 +20,7 @@ export const viewport: Viewport = { themeColor: "#ECDFD6" };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const fonts = [bodoni, jost, frank, assistant, naskh, plexAr].map((f) => f.variable).join(" ");
   return (
-    <html lang="he" dir="rtl" className={fonts}>
+    <html lang="ar" dir="rtl" className={fonts}>
       <body>
         <CartProvider>{children}</CartProvider>
       </body>

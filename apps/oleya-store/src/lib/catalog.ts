@@ -5,10 +5,6 @@ export type Option = { id: string; name: Text; priceDelta: Money; swatch?: strin
 export type OptionGroup = { id: string; name: Text; required: true; options: Option[] };
 
 export type Room = "living" | "bath" | "entry" | "gifts";
-export type Art =
-  | "bookTower" | "floatingBooks" | "towelU" | "archKeys" | "toothbrushBox" | "uShelf"
-  | "showerShelf" | "foldHooks" | "tiltBox" | "phonePocket" | "hookRail" | "sunglassRail"
-  | "doorName" | "calliKey" | "nameKey";
 
 /** A name the customer types, printed into the piece. */
 export type Personal = { label: Text; hint: Text; max: number; sample: string };
@@ -24,7 +20,6 @@ export type Product = {
   material: "PLA" | "PETG";
   mount: Text;
   size: Text;
-  art: Art;
   optionGroups: OptionGroup[];
   personal?: Personal;
   available: boolean;
@@ -67,7 +62,7 @@ const PAIR = (single: Text, pair: Text, delta: number): OptionGroup => ({
 
 export const PRODUCTS: Product[] = [
   {
-    id: "p01", slug: "book-tower", art: "bookTower", room: "living", basePrice: ils(169), material: "PLA",
+    id: "p01", slug: "book-tower", room: "living", basePrice: ils(169), material: "PLA",
     name: { he: "מגדל הספרים", ar: "برج الكتب" },
     short: { he: "ערימת ספרים שהופכת לפסל", ar: "كومة كتب تصير منحوتة" },
     description: {
@@ -79,7 +74,7 @@ export const PRODUCTS: Product[] = [
     optionGroups: [COLOR_GROUP], available: true,
   },
   {
-    id: "p02", slug: "floating-bookshelf", art: "floatingBooks", room: "living", basePrice: ils(49), material: "PLA",
+    id: "p02", slug: "floating-bookshelf", room: "living", basePrice: ils(49), material: "PLA",
     name: { he: "מדף ספרים מרחף", ar: "رف الكتب العائم" },
     short: { he: "הספרים נראים תלויים באוויר", ar: "تبدو الكتب معلّقة في الهواء" },
     description: {
@@ -101,7 +96,7 @@ export const PRODUCTS: Product[] = [
     available: true,
   },
   {
-    id: "p03", slug: "u-towel-rack", art: "towelU", room: "bath", basePrice: ils(59), material: "PETG",
+    id: "p03", slug: "u-towel-rack", room: "bath", basePrice: ils(59), material: "PETG",
     name: { he: "מתלה מגבת U", ar: "علّاقة منشفة U" },
     short: { he: "קו רך אחד, מגבת אחת", ar: "خط ناعم واحد، منشفة واحدة" },
     description: {
@@ -113,7 +108,7 @@ export const PRODUCTS: Product[] = [
     optionGroups: [COLOR_GROUP], available: true,
   },
   {
-    id: "p04", slug: "arch-key-shelf", art: "archKeys", room: "entry", basePrice: ils(99), material: "PLA",
+    id: "p04", slug: "arch-key-shelf", room: "entry", basePrice: ils(99), material: "PLA",
     name: { he: "מדף קשתות למפתחות", ar: "رف الأقواس للمفاتيح" },
     short: { he: "מדף קטן ו-4 ווים ליד הדלת", ar: "رف صغير و4 علّاقات بجانب الباب" },
     description: {
@@ -125,7 +120,7 @@ export const PRODUCTS: Product[] = [
     optionGroups: [COLOR_GROUP], available: true,
   },
   {
-    id: "p05", slug: "toothbrush-box", art: "toothbrushBox", room: "bath", basePrice: ils(59), material: "PETG",
+    id: "p05", slug: "toothbrush-box", room: "bath", basePrice: ils(59), material: "PETG",
     name: { he: "קופסת מברשות שיניים", ar: "علبة فراشي الأسنان" },
     short: { he: "מכסה נפתח, השיש נשאר נקי", ar: "غطاء يُفتح، والسطح يبقى نظيفًا" },
     description: {
@@ -137,7 +132,7 @@ export const PRODUCTS: Product[] = [
     optionGroups: [COLOR_GROUP], available: true,
   },
   {
-    id: "p06", slug: "u-floating-shelf", art: "uShelf", room: "living", basePrice: ils(69), material: "PLA",
+    id: "p06", slug: "u-floating-shelf", room: "living", basePrice: ils(69), material: "PLA",
     name: { he: "מדף U מרחף", ar: "رف U العائم" },
     short: { he: "תלייה נסתרת, בכל אורך", ar: "تعليق مخفي، بأي طول" },
     description: {
@@ -160,7 +155,7 @@ export const PRODUCTS: Product[] = [
     available: true,
   },
   {
-    id: "p07", slug: "shower-shelf", art: "showerShelf", room: "bath", basePrice: ils(119), material: "PETG",
+    id: "p07", slug: "shower-shelf", room: "bath", basePrice: ils(119), material: "PETG",
     name: { he: "מדף מקלחת מרחף", ar: "رف الدوش العائم" },
     short: { he: "בלי קידוח, חזית חלקה", ar: "بدون حفر، واجهة ناعمة" },
     description: {
@@ -172,7 +167,7 @@ export const PRODUCTS: Product[] = [
     optionGroups: [COLOR_GROUP], available: true,
   },
   {
-    id: "p08", slug: "folding-hooks", art: "foldHooks", room: "entry", basePrice: ils(69), material: "PLA",
+    id: "p08", slug: "folding-hooks", room: "entry", basePrice: ils(69), material: "PLA",
     name: { he: "ווים מתקפלים, סט 3", ar: "علّاقات قابلة للطي، طقم 3" },
     short: { he: "הוו נעלם לתוך הקיר כשלא צריך", ar: "تختفي العلّاقة في الحائط عند عدم الحاجة" },
     description: {
@@ -184,7 +179,7 @@ export const PRODUCTS: Product[] = [
     optionGroups: [COLOR_GROUP], available: true,
   },
   {
-    id: "p09", slug: "tilt-bath-box", art: "tiltBox", room: "bath", basePrice: ils(69), material: "PETG",
+    id: "p09", slug: "tilt-bath-box", room: "bath", basePrice: ils(69), material: "PETG",
     name: { he: "קופסת קיר נפתחת", ar: "علبة حائط تنفتح" },
     short: { he: "החזית נוטה קדימה, הבלגן נעלם", ar: "الواجهة تميل للأمام، والفوضى تختفي" },
     description: {
@@ -196,7 +191,7 @@ export const PRODUCTS: Product[] = [
     optionGroups: [COLOR_GROUP, PAIR({ he: "קופסה אחת", ar: "علبة واحدة" }, { he: "זוג קופסאות", ar: "علبتان" }, 10)], available: true,
   },
   {
-    id: "p10", slug: "phone-pocket", art: "phonePocket", room: "living", basePrice: ils(49), material: "PLA",
+    id: "p10", slug: "phone-pocket", room: "living", basePrice: ils(49), material: "PLA",
     name: { he: "כיס טלפון לקיר", ar: "جيب الهاتف للحائط" },
     short: { he: "הכבל עובר מאחור ולא נראה", ar: "يمر الكابل من الخلف ولا يظهر" },
     description: {
@@ -208,7 +203,7 @@ export const PRODUCTS: Product[] = [
     optionGroups: [COLOR_GROUP], available: true,
   },
   {
-    id: "p11", slug: "hook-rail", art: "hookRail", room: "entry", basePrice: ils(89), material: "PETG",
+    id: "p11", slug: "hook-rail", room: "entry", basePrice: ils(89), material: "PETG",
     name: { he: "מסילת 5 ווים", ar: "سكة 5 علّاقات" },
     short: { he: "קו נקי, הברגים מוסתרים", ar: "خط نظيف، البراغي مخفية" },
     description: {
@@ -220,7 +215,7 @@ export const PRODUCTS: Product[] = [
     optionGroups: [COLOR_GROUP], available: true,
   },
   {
-    id: "p12", slug: "sunglasses-rail", art: "sunglassRail", room: "entry", basePrice: ils(69), material: "PLA",
+    id: "p12", slug: "sunglasses-rail", room: "entry", basePrice: ils(69), material: "PLA",
     name: { he: "מסילת משקפי שמש", ar: "سكة نظارات الشمس" },
     short: { he: "4 משקפיים מוכנים ליד הדלת", ar: "4 نظارات جاهزة بجانب الباب" },
     description: {
@@ -232,7 +227,7 @@ export const PRODUCTS: Product[] = [
     optionGroups: [COLOR_GROUP], available: true,
   },
   {
-    id: "p13", slug: "door-frame-name", art: "doorName", room: "gifts", basePrice: ils(59), material: "PLA",
+    id: "p13", slug: "door-frame-name", room: "gifts", basePrice: ils(59), material: "PLA",
     name: { he: "שם על משקוף הדלת", ar: "اسم على إطار الباب" },
     short: { he: "השם של הילד מעל דלת החדר", ar: "اسم الطفل فوق باب غرفته" },
     description: {
@@ -246,7 +241,7 @@ export const PRODUCTS: Product[] = [
     available: true,
   },
   {
-    id: "p14", slug: "calligraphy-keychain", art: "calliKey", room: "gifts", basePrice: ils(35), material: "PLA",
+    id: "p14", slug: "calligraphy-keychain", room: "gifts", basePrice: ils(35), material: "PLA",
     name: { he: "מחזיק מפתחות בקליגרפיה ערבית", ar: "ميدالية اسم بالخط العربي" },
     short: { he: "השם בכתב ערבי יפה, ביד", ar: "الاسم بخط عربي جميل، في اليد" },
     description: {
@@ -256,11 +251,11 @@ export const PRODUCTS: Product[] = [
     mount: { he: "עם טבעת מתכת למפתחות", ar: "مع حلقة معدنية للمفاتيح" },
     size: { he: "כ-7 × 3 ס״מ", ar: "حوالي 7 × 3 سم" },
     optionGroups: [COLOR_GROUP, PAIR({ he: "אחד", ar: "واحدة" }, { he: "שניים (59 ₪)", ar: "اثنتان (59 ₪)" }, 24)],
-    personal: { label: nameLabel, hint: { he: "שם אחד בערבית, עד 10 אותיות", ar: "اسم واحد بالعربية، حتى 10 حروف" }, max: 10, sample: "نور" },
+    personal: { label: nameLabel, hint: { he: "שם אחד בערבית, עד 10 אותיות", ar: "اسم واحد بالعربية، حتى 10 حروف" }, max: 10, sample: "سلمى" },
     available: true,
   },
   {
-    id: "p15", slug: "name-keychain", art: "nameKey", room: "gifts", basePrice: ils(29), material: "PLA",
+    id: "p15", slug: "name-keychain", room: "gifts", basePrice: ils(29), material: "PLA",
     name: { he: "מחזיק מפתחות עם שם", ar: "ميدالية مفاتيح بالاسم" },
     short: { he: "שם עם מסגרת, מתנה קטנה", ar: "اسم بإطار، هدية صغيرة" },
     description: {

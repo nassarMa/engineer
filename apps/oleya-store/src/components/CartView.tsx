@@ -12,7 +12,8 @@ import {
 } from "@/lib/order";
 import { lineUnitPrice } from "@/lib/pricing";
 import { useCart } from "./CartProvider";
-import { ProductArt } from "./ProductArt";
+import { ProductImage } from "./ProductImage";
+import { isColorId } from "@/lib/media";
 
 const SHOP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
 
@@ -68,7 +69,7 @@ export function CartView({ locale }: { locale: Locale }) {
               return (
                 <li key={l.key} className="line">
                   <AppLink href={`/${locale}/p/${p.slug}`} className="line-art">
-                    <ProductArt art={p.art} color={color?.swatch ?? "#F4F1EC"} title={p.name[locale]} text={l.text} />
+                    <ProductImage slug={p.slug} color={color && isColorId(color.id) ? color.id : "white"} alt={p.name[locale]} />
                   </AppLink>
                   <div className="line-text">
                     <p className="line-name">{p.name[locale]}</p>

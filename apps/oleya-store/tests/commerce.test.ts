@@ -1,5 +1,7 @@
+import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CATALOG, PRODUCTS, defaultChoices } from "@/lib/catalog";
+import { CATALOG, COLOR_GROUP, PRODUCTS, defaultChoices } from "@/lib/catalog";
+import { COLOR_IDS, PRINT_END, PRINT_FRAMES, PRINT_START, loadOrder, printPercent } from "@/lib/media";
 import { MAX_QTY, cleanText, lineKey, makeReducer, sanitize, validateLine } from "@/lib/cart";
 import { formatMoney } from "@/lib/money";
 import { buildOrderMessage, cartItemsTotal, makeRef, validateOrder, whatsappLink, type Customer } from "@/lib/order";
@@ -144,5 +146,30 @@ describe("printed names", () => {
     expect(sanitize(CATALOG, JSON.parse(JSON.stringify(cart))).cart).toEqual(cart);
     const msg = buildOrderMessage(cart, CATALOG, { name: "A", phone: "0501234567", city: "", delivery: "pickup", note: "" }, "he", "OL-1");
     expect(msg).toContain("שם: Lina");
+  });
+});
+
+describe("print hero frames", () => {
+  it("loads every frame exactly once, first and last first", () => {
+    const order = loadOrder();
+    expect(order.slice(0, 2)).toEqual([0, PRINT_FRAMES - 1]);
+    expect([...order].sort((a, b) => a - b)).toEqual(Array.from({ length: PRINT_FRAMES }, (_, i) => i));
+  });
+
+  it("reads 0% before the print and 100% after it", () => {
+    expect(printPercent(0)).toBe(0);
+    expect(printPercent(PRINT_START)).toBe(0);
+    expect(printPercent((PRINT_START + PRINT_END) / 2)).toBe(50);
+    expect(printPercent(PRINT_END)).toBe(100);
+    expect(printPercent(PRINT_FRAMES - 1)).toBe(100);
+  });
+
+  it("has a render for every product in every catalog colour", () => {
+    const ids = COLOR_GROUP.options.map((o) => o.id);
+    expect(ids).toEqual(COLOR_IDS);
+    const files = new Set(readdirSync("public/renders"));
+    const missing = PRODUCTS.flatMap((p) => COLOR_IDS.map((c) => `${p.slug}-${c}.webp`)).filter((f) => !files.has(f));
+    expect(missing).toEqual([]);
+    expect(readdirSync("public/print").filter((f) => f.endsWith(".webp"))).toHaveLength(PRINT_FRAMES);
   });
 });

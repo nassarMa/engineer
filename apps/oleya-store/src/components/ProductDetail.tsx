@@ -1,14 +1,15 @@
 "use client";
 
 import { AppLink } from "./AppLink";
-import { useState } from "react";
-import { COLOR_GROUP, defaultChoices, type Product } from "@/lib/catalog";
+import { useEffect, useState } from "react";
+import { defaultChoices, type Product } from "@/lib/catalog";
 import { MAX_QTY, cleanText } from "@/lib/cart";
 import { t, type Locale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { lineUnitPrice, type Choice } from "@/lib/pricing";
 import { useCart } from "./CartProvider";
-import { ProductArt } from "./ProductArt";
+import { ProductImage } from "./ProductImage";
+import { COLOR_IDS, isColorId, renderSrc } from "@/lib/media";
 
 export function ProductDetail({ product, locale }: { product: Product; locale: Locale }) {
   const { dispatch } = useCart();
@@ -25,13 +26,26 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
     setChoices((cs) => cs.map((c) => (c.groupId === groupId ? { groupId, optionId } : c)));
   };
   const colorId = choices.find((c) => c.groupId === "color")?.optionId;
-  const swatch = COLOR_GROUP.options.find((o) => o.id === colorId)?.swatch ?? "#F4F1EC";
+  const color = isColorId(colorId) ? colorId : "white";
   const unit = lineUnitPrice(product, choices);
+
+  // Warm the other colours once the page is idle, so switching swaps the picture at once.
+  useEffect(() => {
+    const id = setTimeout(() => {
+      for (const c of COLOR_IDS) new Image().src = renderSrc(product.slug, c);
+    }, 800);
+    return () => clearTimeout(id);
+  }, [product.slug]);
 
   return (
     <article className="product">
-      <div className="product-art">
-        <ProductArt art={product.art} color={swatch} title={product.name[locale]} text={printed || personal?.sample} />
+      <div className="product-media">
+        <ProductImage key={color} className="product-img" slug={product.slug} color={color} alt={product.name[locale]} eager />
+        {personal && (
+          <p className="product-media-note" aria-live="polite">
+            {printed ? <>{t("yourName", locale)} <strong>{printed}</strong></> : <>{t("sampleName", locale)} {personal.sample}</>}
+          </p>
+        )}
       </div>
       <div className="product-info">
         <h1 className="product-name">{product.name[locale]}</h1>

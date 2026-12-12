@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { productBySlug } from "@/lib/catalog";
-import { isLocale, type Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n";
 import { CartView } from "./CartView";
 import { HomePage } from "./HomePage";
 import { ProductDetail } from "./ProductDetail";
@@ -13,15 +13,15 @@ type Route = { path: string; anchor: string | null };
 
 function readHash(previous: Route): Route {
   const hash = window.location.hash.slice(1);
-  if (!hash) return { path: "/he", anchor: null };
+  if (!hash) return { path: `/${DEFAULT_LOCALE}`, anchor: null };
   if (!hash.startsWith("/")) return { path: previous.path, anchor: hash }; // "#shop" style in-page anchor
   const [path, anchor] = hash.split("#");
-  return { path: path.replace(/\/$/, "") || "/he", anchor: anchor ?? null };
+  return { path: path.replace(/\/$/, "") || `/${DEFAULT_LOCALE}`, anchor: anchor ?? null };
 }
 
 function resolve(path: string): { locale: Locale; page: React.ReactNode } {
   const [, first, kind, slug] = path.split("/");
-  const locale: Locale = first && isLocale(first) ? first : "he";
+  const locale: Locale = first && isLocale(first) ? first : DEFAULT_LOCALE;
   const product = kind === "p" && slug ? productBySlug(slug) : undefined;
   if (product) return { locale, page: <ProductDetail key={product.id} product={product} locale={locale} /> };
   if (kind === "cart") return { locale, page: <CartView locale={locale} /> };
@@ -29,7 +29,7 @@ function resolve(path: string): { locale: Locale; page: React.ReactNode } {
 }
 
 export function PreviewApp() {
-  const [route, setRoute] = useState<Route>({ path: "/he", anchor: null });
+  const [route, setRoute] = useState<Route>({ path: `/${DEFAULT_LOCALE}`, anchor: null });
 
   useEffect(() => {
     const sync = () => setRoute((prev) => readHash(prev));
