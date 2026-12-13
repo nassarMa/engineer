@@ -3,6 +3,9 @@ export type Money = number;
 
 export type PaintingStatus = "available" | "reserved" | "sold";
 
+/** A point of interest on the canvas, in percent from the top-left corner. */
+export type Detail = { x: number; y: number; caption: string };
+
 export type Painting = {
   slug: string;
   /** Base name of the files in /public/paintings. */
@@ -16,13 +19,19 @@ export type Painting = {
   ratio: number;
   price: Money;
   status: PaintingStatus;
-  /** Average colour, used for the canvas edges and the loading tone. */
+  /** Average colour of the canvas, used for its edges. */
   tone: string;
+  /** Four colours picked from the painting: the dabs. */
   palette: string[];
-  /** One sentence shown in the hall. */
+  /** The room: a wall colour mixed from the painting, and the text colour that reads on it. */
+  wall: string;
+  fg: string;
+  /** One sentence shown in the room. */
   line: string;
-  /** Two sentences shown on the work page. */
+  /** Two sentences shown on the painting's page. */
   story: string;
+  /** Three places worth a closer look. */
+  details: Detail[];
 };
 
 export type Buyer = {

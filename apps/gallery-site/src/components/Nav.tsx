@@ -7,16 +7,9 @@ import { artist } from "@/data/artist";
 import { t } from "@/content/en";
 import { useCollection } from "@/store/collection-store";
 
-const links = [
-  { href: "/works", label: t.nav.works },
-  { href: "/#about", label: t.nav.about },
-  { href: "/#contact", label: t.nav.contact },
-];
-
 export function Nav() {
   const pathname = usePathname();
-  const count = useCollection((s) => s.slugs.length);
-  const hydrated = useCollection((s) => s.hydrated);
+  const count = useCollection((s) => (s.hydrated ? s.slugs.length : 0));
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -27,38 +20,28 @@ export function Nav() {
   }, []);
 
   return (
-    <header
-      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
-        scrolled ? "bg-ink-900/70 backdrop-blur-md" : "bg-transparent"
-      }`}
-    >
-      <div className="container-x flex h-(--nav-h) items-center justify-between gap-6">
-        <Link href="/" className="display text-[26px] tracking-tight" aria-label={t.nav.home}>
-          {artist.name}
-          <span className="text-gilt-400">.</span>
+    <header className={`nav ${scrolled ? "is-scrolled" : ""}`}>
+      <div className="wrap flex h-(--nav-h) items-center justify-between gap-4">
+        <Link href="/" className="nav-mark" aria-label={t.nav.home}>
+          {artist.studio}
         </Link>
-        <nav className="flex items-center gap-1 sm:gap-2" aria-label="Primary">
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className={`btn btn-ghost max-sm:hidden ${pathname === l.href ? "text-bone-50" : ""}`}
-            >
-              {l.label}
-            </Link>
-          ))}
-          <Link href="/works" className="btn btn-ghost sm:hidden">
-            {t.nav.works}
+        <nav className="flex items-center gap-1" aria-label="Primary">
+          <Link href="/works" className="nav-link" aria-current={pathname === "/works" ? "page" : undefined}>
+            {t.nav.paintings}
+          </Link>
+          <Link href="/#about" className="nav-link max-sm:hidden">
+            {t.nav.about}
           </Link>
           <Link
-            href="/collection"
-            className={`btn ${pathname === "/collection" ? "btn-primary" : "btn-outline"}`}
-            aria-label={`${t.nav.collection}${hydrated && count ? `, ${count}` : ""}`}
+            href="/selection"
+            className="nav-link"
+            aria-current={pathname === "/selection" ? "page" : undefined}
+            aria-label={count ? `${t.nav.selection}, ${t.selection.count(count)}` : t.nav.selection}
           >
-            {t.nav.collection}
-            {hydrated && count > 0 ? (
-              <span className="tabular inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gilt-400 px-1.5 text-[11px] font-bold text-ink-950">
-                {count}
+            {t.nav.selection}
+            {count > 0 ? (
+              <span className="nav-count tabular">
+                <span>{count}</span>
               </span>
             ) : null}
           </Link>

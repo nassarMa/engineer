@@ -26,10 +26,10 @@ describe("inquiryMessage", () => {
   it("lists each work with size and price, the total, then the buyer, and survives the wa.me round trip", () => {
     const works = [paintings[0], paintings[2]];
     const msg = inquiryMessage(works, { name: "Dana", phone: "0500000000", city: "Haifa", note: "Weekend delivery" }, money, "Atelier M.A.");
-    expect(msg).toContain(`- ${paintings[0].title} (90 x 65 cm)`);
-    expect(msg).toContain(`- ${paintings[2].title} (50 x 70 cm)`);
+    expect(msg).toContain(`- ${paintings[0].title} (90 x 63 cm)`);
+    expect(msg).toContain(`- ${paintings[2].title} (70 x 51 cm)`);
     expect(msg).toContain("Total:");
-    expect(msg).toContain("4,800");
+    expect(msg).toContain("4,400");
     expect(msg).toContain("Name: Dana\nPhone: 0500000000\nCity: Haifa\nNote: Weekend delivery");
     expect(messageFromLink(whatsappLink("972500000000", msg))).toBe(msg);
   });

@@ -1,81 +1,130 @@
 # Atelier M.A.: a sales site for six paintings
 
-Date: 2026-12-13. App: `apps/gallery-site`. Status: built, verified in a
-browser, preview deployed. Not promoted to production.
+Date: 2026-12-13. App: `apps/gallery-site`. Status: second design built and
+verified in a browser. The first design was rejected by the user and is
+described at the end, with what was learned from it.
 
 ## Brief
 
 The user shared photos of six acrylic paintings (swans, the Dome of the Rock,
-an abstract tide, a horse on a beach, a pink Milky Way, and a taped map
+an abstract tide, a horse on a beach, a pink Milky Way, and a taped
 silhouette) and asked for a sales site: beautiful, using the 3D libraries
 already in the toolbox, animated, and as creative as possible.
 
-## Concept
+## Direction
 
-A gallery after closing. The home page is a walk-through hall rendered with
-React Three Fiber: the six canvases hang on alternating walls of a dark room,
-each under its own spotlight with a faint reflection in the floor. Scrolling
-walks the camera from work to work; it dwells in front of each while the
-label is readable, then moves on. The label (title, one line, medium, size,
-price) sits on the opposite side of the frame from the canvas, which is the
-only time the two share the viewport.
+- Product: a small gallery that sells six original acrylics, each once,
+  through a WhatsApp message to the painter.
+- Character: warm, hand-made, colourful.
+- World: a sunlit gallery. Plaster walls, oak frames, canvas.
+- Moments: the paintings themselves, large, in oak floater frames, each on a
+  wall painted in a colour mixed from that painting.
+- Signature: dabs of paint. Each painting's four colours appear as small
+  irregular dabs beside its title, and the six-dab rail at the foot of the
+  screen shows which room you are in.
 
-Each work page puts the painting on a turntable: a thin box with the
-painting on the front, the painting's own average colour wrapped around the
-stretcher edges, raw canvas on the back. The visitor drags to turn it, sees
-the depth, and the canvas floats gently. Details, a palette strip, the price,
-Acquire and a WhatsApp question sit beside it.
+One typeface, Bricolage Grotesque, set condensed (width axis 80) for titles
+and at normal width for text. The chrome is ink on plaster, or the room's own
+pair of colours. Nothing else is coloured.
 
-Commerce is deliberately light: originals are unique, so there are no
-quantities. A visitor collects works, then sends one WhatsApp message with
-the list, the total and their details. No payment is taken on the site.
+![The first wall](assets/gallery-first-wall.jpg)
 
-## Design decisions
+## The journey (home page)
 
-- Type: Fraunces (variable, optical size and softness axes) for titles,
-  Manrope for everything else. One accent, a gilt yellow, used like the gold
-  of a frame: the full stop after the logo, the active rail tick, hover.
-- Colour: near-black ink surfaces, warm off-white text. The canvases are the
-  only saturated things on the page.
-- Hall geometry (`hall-state.ts`): works at x = ±2.0 m, 7 m apart, turned
-  0.22 rad toward the walk. Desktop stands 4.1 m in front at a quarter of the
-  hang offset, looking across, so the canvas fills the far half of the frame.
-  Portrait screens get a 74° lens, stand 3.6 m away nearly square on, and look
-  above the work so it hangs below the label. The camera dwells for the first
-  third of each section, then walks.
-- Spotlights carry their own target inside the hang group, so each aims at
-  its work (the first build aimed them all at the origin: only the first
-  canvas was lit).
-- Motion: GSAP SplitText line reveal on the title, ScrollTrigger progress for
-  the camera and for label reveals, damped camera (`MathUtils.damp`), pointer
-  parallax, WAAPI-free. Reduced motion turns the float and intro off.
-- Fallback: no WebGL renders the labels with the thumbnails in the same
-  sections; the works grid and work pages carry the catalogue for search
-  engines either way.
-- Images: perspective-cropped out of the photos (`Image.QUAD` transform from
-  hand-picked corners), exported at 2000 px WebP, 640 px thumbnails and
-  1024 px JPEG textures. Total 3.5 MB for 18 files.
+The page is ordinary scrolling HTML: a white wall one screen tall, then six
+coloured sections, 1.7 screens each, whose labels stick while they are read.
+One fixed, transparent React Three Fiber view sits between the walls and the
+labels. Every frame it reads two numbers per canvas from the DOM (how far the
+first wall has scrolled away, and how far each room is from being pinned) and
+places the canvas from them. All of that placement is pure maths in
+`src/components/journey/stage-state.ts`, with unit tests.
 
-## Evidence
+- First wall: the six hang together, salon style, and drop onto their hooks
+  one after another on load while the headline rises line by line. That is
+  the only entrance animation on the site.
+- Into room 1: the first canvas lifts off the white wall and travels to the
+  first room's wall. The other five leave with the white wall.
+- Rooms 2 to 6: each canvas arrives with its room, tilted and off the wall,
+  and settles flat when the room pins. Canvases alternate sides; the label
+  takes the other side. On a phone the canvas is above and the label below.
+- The nav and the rail take the colours of the room behind them.
+- Hovering a canvas lifts it and shows a round "View" tag at the pointer;
+  clicking opens the painting's page. Each room also has a plain link.
 
-Checks on the final state: `pnpm typecheck`, `pnpm lint`, `pnpm test`
-(11 tests: camera path, money, validation, message round trip, catalogue
-invariants) and `pnpm build` all pass. `node qa/site.mjs` drives Chromium
-through the hall at five depths on desktop and phone, the grid, a work page
-(turn, acquire), the collection flow (validation, filled form, wa.me link
-with both works and the total) and reduced motion: 23 screenshots, zero
-console, page or network errors, no horizontal overflow.
+![A room](assets/gallery-room.jpg)
+![Between two rooms](assets/gallery-between-rooms.jpg)
 
-![Hall hero](assets/gallery-hall-hero.jpg)
-![Standing at a work](assets/gallery-hall-work.jpg)
-![Turntable, turned](assets/gallery-turntable.jpg)
+Rendering choices that matter:
+
+- The painting is an unlit material, so it shows the photographed colours
+  exactly whatever the scene lights do. Only the oak frame takes light. The
+  renderer runs without tone mapping for the same reason.
+- Shadows are one shared texture (a tight contact shadow plus a wide soft
+  one) on planes placed well behind the canvases and scaled up to match, so a
+  tilted frame never cuts through its own shadow. The shadow spreads and
+  fades as a canvas lifts off the wall.
+- The 3D layout switches to one column below 900 px of width, the same
+  breakpoint as the CSS, so the two can never disagree.
+- Frames render only while the journey is on screen.
+- Without WebGL the same rooms show the paintings as framed images. With
+  reduced motion the canvases move with their rooms without tilting and the
+  text does not animate.
+
+## Other pages
+
+- `/works`: all six on one wall. Each frame's width is its real width in
+  centimetres times one scale factor, so the sizes are true to each other. A
+  price list follows.
+- `/works/[slug]`: the room's colour fills the first screen. The painting is
+  on a turntable (drag to turn it and see the frame's depth). Below: the
+  story, a facts list, "On your wall" (the painting drawn to scale on a
+  300 cm wall above a 210 cm sofa in the painting's main colour), "Look
+  closer" (three enlarged details with a line each), then the previous and
+  next rooms as two blocks of colour.
+- `/selection`: the chosen paintings, the total, the buyer's details, and one
+  WhatsApp message. Originals are unique, so there are no quantities. No
+  payment is taken on the site.
+
+![Turntable](assets/gallery-turntable.jpg)
+![On your wall](assets/gallery-on-your-wall.jpg)
 ![Phone](assets/gallery-phone.jpg)
 
-## Open items for the owner
+## Images
 
-- Titles, sizes, prices and status are placeholders in
-  `src/data/paintings.ts`; the years are unknown except 2020 on the tide.
-- `NEXT_PUBLIC_WHATSAPP_NUMBER` (digits only) must be set on the Vercel
-  project; the fallback reaches nobody.
-- English only; copy lives in `src/content/en.ts` and the layout uses
-  logical properties, so a Hebrew file and `dir: "rtl"` are a small change.
+The six photos were rectified with a hand-picked perspective quad, cropped
+inside the canvas edge and lightly levelled. Two of the photos (the swans and
+the Milky Way) had been taken upside down; both were turned upright. The
+signature on the swans and the seated figure in the Milky Way are the
+evidence for the orientation.
+
+## Verification
+
+`pnpm ci` (typecheck, lint, 14 unit tests, build) and `node qa/site.mjs`,
+a Playwright pass at 1440x900 and 390x844: 44 screenshots, the journey at
+ten scroll positions, hover and click on a canvas, the turntable drag, the
+selection flow with validation and the decoded WhatsApp message, reduced
+motion, horizontal overflow, console and network errors.
+
+## Open items
+
+- Sizes, prices, the painter's full name and the WhatsApp number are
+  placeholders in `src/data`.
+- The interface is in English. The copy lives in `src/content/en.ts`, and
+  the layout uses logical properties, so a Hebrew file can be added.
+
+## The first design, and why it was replaced
+
+The first version was a dark walk-through hall: a camera moved past the six
+canvases hung under spotlights in a black room. The user's verdict was that
+it was not beautiful and looked under-invested, and that an image was upside
+down. What went wrong:
+
+- Bright, naive acrylics looked dim and small in a black void. Lit materials
+  dulled their colours.
+- The look was the generic "luxury dark" template: all-caps tracked labels,
+  one gilt accent, an italic phrase in the headline, fade-ups everywhere.
+- Two source photos were upside down and that was not caught.
+
+The second design answers each point: colour-led rooms taken from the
+paintings, true-colour canvases, one entrance instead of scattered fades,
+and every image checked for orientation.
