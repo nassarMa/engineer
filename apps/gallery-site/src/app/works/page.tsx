@@ -1,34 +1,39 @@
 import type { Metadata } from "next";
-import { WorkCard } from "@/components/work/WorkCard";
-import { Reveal } from "@/components/ui/Reveal";
+import Link from "next/link";
+import { ScaleWall } from "@/components/work/ScaleWall";
+import { Dabs } from "@/components/ui/Dabs";
+import { artist } from "@/data/artist";
 import { paintings } from "@/data/paintings";
+import { formatMoney } from "@/lib/money";
 import { t } from "@/content/en";
 
-export const metadata: Metadata = { title: t.works.title };
+export const metadata: Metadata = { title: t.works.pageTitle, description: t.works.lede };
+
+const money = { currency: artist.currency, locale: artist.locale };
 
 export default function WorksPage() {
   return (
-    <div className="container-x pt-[calc(var(--nav-h)+40px)] pb-24">
-      <Reveal className="mb-12 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow mb-4" data-reveal>
-            {t.works.count(paintings.length)}
-          </p>
-          <h1 className="display text-title" data-reveal>
-            {t.works.title}
-          </h1>
-        </div>
-        <p className="max-w-[36ch] text-muted" data-reveal>
-          {t.works.lede}
-        </p>
-      </Reveal>
-      <Reveal className="grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3" stagger={0.06}>
-        {paintings.map((p, i) => (
-          <div key={p.slug} data-reveal>
-            <WorkCard painting={p} priority={i < 3} />
-          </div>
+    <div className="wrap page">
+      <header className="section-head">
+        <h1 className="display t-section">{t.works.title}</h1>
+        <p className="t-lede muted max-w-[44ch]">{t.works.lede}</p>
+      </header>
+      <ScaleWall />
+
+      <h2 className="display t-item mt-24 mb-4">{t.works.list}</h2>
+      <ul className="pricelist">
+        {paintings.map((p) => (
+          <li key={p.slug}>
+            <Link href={`/works/${p.slug}`} className="pricelist-row">
+              <Dabs colors={p.palette} />
+              <span className="pricelist-title">{p.title}</span>
+              <span className="muted max-md:hidden">{p.medium}</span>
+              <span className="muted tabular">{t.work.dims(p.size.w, p.size.h)}</span>
+              <span className="tabular text-end">{p.status === "available" ? formatMoney(p.price, money) : t.work[p.status]}</span>
+            </Link>
+          </li>
         ))}
-      </Reveal>
+      </ul>
     </div>
   );
 }

@@ -1,375 +1,832 @@
 @import "tailwindcss";
 
 /*
-  Atelier M.A. design tokens.
-  A gallery after closing time: near-black ink, warm off-white type, and a
-  single gilt accent used the way a frame uses gold, sparingly.
+  Atelier M.A.
+  A sunlit gallery. The base is plaster white and ink; colour belongs to the
+  rooms, each painted in a colour taken from the work that hangs in it.
+  Chrome stays ink on plaster (or the room's own pair), frames are oak.
 */
 :root {
-  --ink-950: #07070a;
-  --ink-900: #0b0b0f;
-  --ink-800: #131318;
-  --ink-700: #1c1c23;
-  --ink-600: #2a2a33;
-  --ash-500: #7f7d86;
-  --ash-300: #b3b0b8;
-  --bone-50: #f3efe6;
-  --bone-100: #e9e3d6;
-  --bone-200: #d9d0bd;
-  --gilt-400: #d6b25e;
-  --gilt-500: #c49a3c;
-  --gilt-600: #9d7a2b;
+  --plaster: #f2f1ed;
+  --plaster-2: #e8e6e0;
+  --ink: #141a26;
+  --ink-2: #4b5261;
+  --ink-3: #7c8290;
+  --oak: #c8a26c;
+  --oak-deep: #a17c49;
 
-  --surface: var(--ink-900);
-  --surface-raised: var(--ink-800);
-  --text: var(--bone-50);
-  --text-muted: var(--ash-300);
-  --text-faint: var(--ash-500);
-  --accent: var(--gilt-400);
-  --hairline: color-mix(in oklab, var(--bone-50) 12%, transparent);
+  /* The pair the current surface uses. Rooms override both. */
+  --wall: var(--plaster);
+  --fg: var(--ink);
 
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --hairline: color-mix(in oklab, var(--fg) 14%, transparent);
+  --muted: color-mix(in oklab, var(--fg) 68%, var(--wall));
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 160ms;
   --dur-base: 320ms;
-  --dur-slow: 700ms;
 
-  --nav-h: 72px;
-  --gutter: clamp(16px, 4vw, 56px);
+  --nav-h: 68px;
+  --gutter: clamp(20px, 4.4vw, 64px);
+  --radius: 10px;
 }
 
 @theme inline {
-  --color-ink-950: var(--ink-950);
-  --color-ink-900: var(--ink-900);
-  --color-ink-800: var(--ink-800);
-  --color-ink-700: var(--ink-700);
-  --color-ink-600: var(--ink-600);
-  --color-ash-500: var(--ash-500);
-  --color-ash-300: var(--ash-300);
-  --color-bone-50: var(--bone-50);
-  --color-bone-100: var(--bone-100);
-  --color-bone-200: var(--bone-200);
-  --color-gilt-400: var(--gilt-400);
-  --color-gilt-500: var(--gilt-500);
-  --color-gilt-600: var(--gilt-600);
-  --color-surface: var(--surface);
-  --color-raised: var(--surface-raised);
-  --color-fg: var(--text);
-  --color-muted: var(--text-muted);
-  --color-faint: var(--text-faint);
-  --color-accent: var(--accent);
+  --color-plaster: var(--plaster);
+  --color-plaster-2: var(--plaster-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-oak: var(--oak);
+  --color-wall: var(--wall);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
   --color-hairline: var(--hairline);
-
-  --font-display: var(--font-display), Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-sans), system-ui, sans-serif;
-
-  --ease-out: var(--ease-out);
-  --ease-in-out: var(--ease-in-out);
+  --font-sans: var(--font-bricolage), system-ui, sans-serif;
 }
 
 html {
-  color-scheme: dark;
-  background: var(--ink-900);
+  background: var(--plaster);
   -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--surface);
-  color: var(--text);
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: 16px;
+  background: var(--wall);
+  color: var(--fg);
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-size: 17px;
   line-height: 1.55;
+  font-optical-sizing: auto;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: var(--gilt-500);
-  color: var(--ink-950);
+  background: var(--fg);
+  color: var(--wall);
 }
 
 :focus-visible {
-  outline: 2px solid var(--gilt-400);
+  outline: 2px solid currentColor;
   outline-offset: 3px;
-  border-radius: 2px;
+  border-radius: 4px;
 }
 
 @layer components {
+  /* ---------- type ---------- */
   .display {
-    font-family: var(--font-display), Georgia, serif;
-    font-weight: 300;
-    line-height: 0.98;
+    font-weight: 500;
+    font-variation-settings: "wdth" 80;
+    line-height: 0.92;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .t-hero {
+    font-size: clamp(44px, 6.6vw, 112px);
+  }
+  .t-room {
+    font-size: clamp(40px, 5.8vw, 100px);
+  }
+  .t-section {
+    font-size: clamp(32px, 4.2vw, 68px);
+  }
+  .t-item {
+    font-size: clamp(22px, 1.9vw, 30px);
+    line-height: 1.05;
     letter-spacing: -0.015em;
-    font-variation-settings: "opsz" 144, "SOFT" 40;
   }
-  .display-i {
-    font-style: italic;
-    font-weight: 300;
+  .t-lede {
+    font-size: clamp(18px, 1.45vw, 22px);
+    line-height: 1.45;
   }
-  .eyebrow {
-    font-size: 11px;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--text-faint);
+  .t-small {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .muted {
+    color: var(--muted);
   }
   .tabular {
     font-variant-numeric: tabular-nums;
   }
-  .text-hero {
-    font-size: clamp(44px, 9vw, 128px);
-  }
-  .text-title {
-    font-size: clamp(34px, 5.2vw, 76px);
-  }
-  .text-lede {
-    font-size: clamp(17px, 1.4vw, 21px);
-    line-height: 1.5;
-  }
-  .container-x {
+  .wrap {
     padding-inline: var(--gutter);
   }
-  .hairline-t {
-    border-top: 1px solid var(--hairline);
-  }
-  .hairline-b {
-    border-bottom: 1px solid var(--hairline);
-  }
 
-  /* Buttons */
+  /* ---------- controls ---------- */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: 8px;
     min-height: 48px;
-    padding: 0 22px;
-    border-radius: 2px;
-    font-size: 14px;
-    letter-spacing: 0.04em;
-    font-weight: 600;
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out),
-      transform var(--dur-fast) var(--ease-out);
+    padding: 0 20px;
+    border-radius: var(--radius);
+    font-size: 16px;
+    font-weight: 500;
     white-space: nowrap;
+    background: var(--fg);
+    color: var(--wall);
+    transition:
+      opacity var(--dur-fast) var(--ease),
+      transform var(--dur-fast) var(--ease);
+  }
+  .btn:hover {
+    opacity: 0.86;
   }
   .btn:active {
-    transform: translateY(1px);
+    transform: scale(0.98);
   }
-  .btn-primary {
-    background: var(--bone-50);
-    color: var(--ink-950);
-  }
-  .btn-primary:hover {
-    background: var(--gilt-400);
-  }
-  .btn-outline {
-    border: 1px solid color-mix(in oklab, var(--bone-50) 30%, transparent);
-    color: var(--text);
-  }
-  .btn-outline:hover {
-    border-color: var(--gilt-400);
-    color: var(--gilt-400);
-  }
-  .btn-ghost {
-    color: var(--text-muted);
-    padding-inline: 10px;
-  }
-  .btn-ghost:hover {
-    color: var(--text);
-  }
-  .btn[disabled],
-  .btn[aria-disabled="true"] {
-    opacity: 0.5;
+  .btn[disabled] {
+    opacity: 0.45;
     pointer-events: none;
   }
+  .btn-quiet {
+    background: transparent;
+    color: var(--fg);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fg) 34%, transparent);
+  }
+  .btn-quiet:hover {
+    opacity: 1;
+    box-shadow: inset 0 0 0 1px var(--fg);
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+    text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+    transition: text-decoration-color var(--dur-fast) var(--ease);
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
 
-  /* Form fields */
+  /* ---------- the signature: dabs of paint ---------- */
+  .dabs {
+    display: flex;
+    gap: 6px;
+  }
+  .dab {
+    width: 18px;
+    height: 18px;
+    border-radius: 58% 42% 55% 45% / 48% 56% 44% 52%;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fg) 18%, transparent);
+  }
+  .dab:nth-child(2n) {
+    border-radius: 44% 56% 47% 53% / 57% 43% 55% 45%;
+    transform: rotate(18deg);
+  }
+  .dab:nth-child(3n) {
+    border-radius: 52% 48% 60% 40% / 45% 52% 48% 55%;
+    transform: rotate(-12deg);
+  }
+
+  /* ---------- nav ---------- */
+  .nav {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    z-index: 50;
+    color: var(--nav-fg, var(--ink));
+    transition:
+      color var(--dur-base) var(--ease),
+      background-color var(--dur-base) var(--ease);
+  }
+  .nav.is-scrolled {
+    background: color-mix(in oklab, var(--nav-bg, var(--plaster)) 84%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 15px;
+    transition: background-color var(--dur-fast) var(--ease);
+  }
+  .nav-link:hover,
+  .nav-link[aria-current="page"] {
+    background: color-mix(in oklab, currentColor 10%, transparent);
+  }
+  .nav-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    margin-inline-start: 8px;
+    padding: 0 6px;
+    border-radius: 11px;
+    font-size: 12px;
+    font-weight: 600;
+    background: currentColor;
+  }
+  .nav-count > span {
+    color: var(--nav-bg, var(--plaster));
+  }
+
+  /* ---------- the journey: hero wall + six rooms ---------- */
+  .journey {
+    position: relative;
+    isolation: isolate;
+  }
+  .stage {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .stage canvas {
+    display: block;
+  }
+  .rooms {
+    margin-top: -100vh;
+    margin-top: -100dvh;
+  }
+  .room {
+    --hairline: color-mix(in oklab, var(--fg) 16%, transparent);
+    --muted: color-mix(in oklab, var(--fg) 74%, var(--wall));
+    background: var(--wall);
+    color: var(--fg);
+    min-height: 170vh;
+    min-height: 170svh;
+  }
+  .room-hero {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    align-items: center;
+  }
+  .hero-copy {
+    position: relative;
+    z-index: 2;
+    max-width: min(36vw, 560px);
+    pointer-events: none;
+  }
+  .hero-copy a,
+  .hero-copy button {
+    pointer-events: auto;
+  }
+  .room-pin {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 100vh;
+    height: 100svh;
+    display: grid;
+    align-items: center;
+    pointer-events: none;
+  }
+  .room-pin a,
+  .room-pin button {
+    pointer-events: auto;
+  }
+  .room-copy {
+    width: min(38vw, 560px);
+  }
+  .room[data-side="left"] .room-copy {
+    justify-self: end;
+  }
+  .room-static {
+    display: none;
+  }
+
+  @media (max-width: 899px) {
+    .hero-copy {
+      max-width: none;
+      align-self: start;
+      padding-top: calc(var(--nav-h) + 16px);
+    }
+    .hero-copy .t-lede {
+      font-size: 17px;
+      margin-top: 16px;
+    }
+    .hero-copy .hero-hint {
+      display: none;
+    }
+    .room-pin {
+      align-items: end;
+      padding-bottom: 28px;
+    }
+    .room-copy,
+    .room[data-side="left"] .room-copy {
+      width: 100%;
+      justify-self: start;
+    }
+    .room-copy .t-room {
+      font-size: clamp(34px, 9.6vw, 48px);
+    }
+  }
+
+  /* No WebGL: the same rooms, with the paintings as framed images. */
+  .journey.is-static .room-static {
+    display: block;
+  }
+  .journey.is-static .room {
+    min-height: 0;
+  }
+  .journey.is-static .room-pin {
+    position: static;
+    height: auto;
+    padding-block: 72px;
+    gap: 32px;
+  }
+
+  /* Six dabs at the foot of the screen: where you are, and a way to jump. */
+  .rail {
+    position: fixed;
+    left: 50%;
+    bottom: 12px;
+    z-index: 40;
+    display: flex;
+    gap: 4px;
+    translate: -50% 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-base) var(--ease);
+  }
+  .rail.is-on {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .rail a {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+  }
+  .rail i {
+    display: block;
+    width: 9px;
+    height: 9px;
+    border-radius: 58% 42% 55% 45% / 48% 56% 44% 52%;
+    box-shadow: 0 0 0 1px currentColor;
+    opacity: 0.6;
+    transition:
+      transform var(--dur-base) var(--ease),
+      opacity var(--dur-base) var(--ease);
+  }
+  .rail a:hover i {
+    opacity: 1;
+  }
+  .rail a[aria-current="true"] i {
+    background: currentColor;
+    transform: scale(1.5);
+    opacity: 1;
+  }
+  @media (max-width: 899px) {
+    .rail {
+      display: none;
+    }
+  }
+
+  .cursor-tag {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    margin: -38px 0 0 -38px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--plaster);
+    font-size: 14px;
+    font-weight: 500;
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.6;
+    transition:
+      opacity var(--dur-fast) var(--ease),
+      scale var(--dur-base) var(--ease);
+  }
+  .cursor-tag.is-on {
+    opacity: 1;
+    scale: 1;
+  }
+  @media (hover: none) {
+    .cursor-tag {
+      display: none;
+    }
+  }
+
+  /* ---------- framed image (CSS twin of the 3D frame) ---------- */
+  .framed {
+    position: relative;
+    display: block;
+    padding: 5px;
+    background: #1c1814;
+    border: 7px solid var(--oak);
+    border-color: #d3ae79 #b98f58 #a98250 #c8a26c;
+    box-shadow:
+      0 1px 1px rgba(20, 26, 38, 0.2),
+      0 14px 22px -10px rgba(20, 26, 38, 0.38),
+      0 34px 48px -28px rgba(20, 26, 38, 0.42);
+    transition:
+      transform var(--dur-base) var(--ease),
+      box-shadow var(--dur-base) var(--ease);
+  }
+  .framed img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  a:hover > .framed {
+    transform: translateY(-4px);
+    box-shadow:
+      0 1px 1px rgba(20, 26, 38, 0.2),
+      0 20px 26px -10px rgba(20, 26, 38, 0.36),
+      0 46px 60px -28px rgba(20, 26, 38, 0.46);
+  }
+
+  /* ---------- the wall: all six, to scale ---------- */
+  .scale-wall {
+    --k: clamp(3.2px, 0.355vw, 5.4px); /* pixels per centimetre */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(40px, 5vw, 80px) clamp(24px, 4vw, 60px);
+  }
+  .scale-wall-item {
+    width: calc(var(--cm) * var(--k));
+    max-width: 100%;
+  }
+
+  /* ---------- work page ---------- */
+  .work-wall {
+    background: var(--wall);
+    color: var(--fg);
+    --hairline: color-mix(in oklab, var(--fg) 16%, transparent);
+    --muted: color-mix(in oklab, var(--fg) 74%, var(--wall));
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0 24px;
+    font-size: 15px;
+  }
+  .facts dt,
+  .facts dd {
+    padding: 10px 0;
+    border-top: 1px solid var(--hairline);
+  }
+  .facts dt {
+    color: var(--muted);
+  }
+
+  .closer {
+    aspect-ratio: 4 / 3;
+    background-size: 330% auto;
+    background-repeat: no-repeat;
+    border-radius: 4px;
+  }
+
+  /* "On your wall": a 300 x 220 cm elevation, everything in centimetres. */
+  .wallview {
+    container-type: inline-size;
+    position: relative;
+    aspect-ratio: 300 / 220;
+    overflow: hidden;
+    border-radius: 6px;
+    background: linear-gradient(#eceae4 0 93.5%, #c9b089 93.5% 100%);
+    --cm: calc(100cqw / 300);
+  }
+  .wallview-art {
+    position: absolute;
+    left: 50%;
+    bottom: calc(126 * var(--cm));
+    width: calc(var(--w) * var(--cm));
+    translate: -50% 0;
+    box-shadow:
+      0 0 0 calc(1.2 * var(--cm)) #b98f58,
+      calc(1 * var(--cm)) calc(5 * var(--cm)) calc(9 * var(--cm)) calc(-2 * var(--cm)) rgba(20, 26, 38, 0.45);
+  }
+  .wallview-art img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .wallview-sofa {
+    position: absolute;
+    left: 50%;
+    bottom: calc(14 * var(--cm));
+    width: calc(210 * var(--cm));
+    translate: -50% 0;
+  }
+  .wallview-rule {
+    position: absolute;
+    left: 50%;
+    bottom: calc(6 * var(--cm));
+    width: calc(210 * var(--cm));
+    translate: -50% 0;
+    border-top: 1px solid rgba(20, 26, 38, 0.5);
+    font-size: clamp(10px, calc(5.4 * var(--cm)), 14px);
+    line-height: 1;
+    color: var(--ink);
+    text-align: center;
+  }
+  .wallview-rule span {
+    position: relative;
+    top: calc(-3.2 * var(--cm));
+    padding: 0 6px;
+    background: #c9b089;
+  }
+
+  /* ---------- forms ---------- */
   .field {
     display: grid;
     gap: 6px;
   }
   .field > span {
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-faint);
+    font-size: 14px;
+    color: var(--ink-2);
   }
   .field input,
   .field textarea {
     width: 100%;
-    background: var(--ink-800);
-    border: 1px solid var(--hairline);
-    border-radius: 2px;
+    background: #fff;
+    border: 1px solid color-mix(in oklab, var(--ink) 20%, transparent);
+    border-radius: var(--radius);
     padding: 12px 14px;
-    color: var(--text);
+    color: var(--ink);
     font-size: 16px;
-    transition: border-color var(--dur-fast) var(--ease-out);
+    transition: border-color var(--dur-fast) var(--ease);
   }
   .field input:focus,
   .field textarea:focus {
     outline: none;
-    border-color: var(--gilt-400);
+    border-color: var(--ink);
   }
   .field-error {
-    color: #e39a8a;
-    font-size: 13px;
+    color: #a3271d;
+    font-size: 14px;
   }
 
-  /* Gallery hall */
-  .hall {
-    position: relative;
-    background: var(--ink-950);
+  .toast {
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--plaster);
+    padding: 12px 16px;
+    font-size: 15px;
+    box-shadow: 0 16px 32px -16px rgba(20, 26, 38, 0.5);
   }
-  .hall-stage {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-    height: 100lvh;
-    overflow: hidden;
+}
+
+@layer components {
+  /* Entrance text starts hidden only when scripts run; it shows itself if they stall. */
+  .js [data-rise] {
+    visibility: hidden;
+    animation: rise-failsafe 0s 5s forwards;
   }
-  .hall-stage canvas {
-    display: block;
-    width: 100% !important;
-    height: 100% !important;
-  }
-  .hall-stage::after {
-    /* vignette so the canvases sit in a pool of light */
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(7, 7, 10, 0.75) 100%),
-      linear-gradient(to bottom, rgba(7, 7, 10, 0.6), transparent 18%, transparent 86%, rgba(7, 7, 10, 0.7));
-  }
-  .hall-sections {
-    position: relative;
-    margin-top: -100svh;
-    margin-top: -100lvh;
-    pointer-events: none;
-  }
-  .hall-section {
-    min-height: 100svh;
-    min-height: 100lvh;
-  }
-  .hall-sections a,
-  .hall-sections button {
-    pointer-events: auto;
-  }
-  .hall-caption {
-    padding-top: 26vh;
-    max-width: 440px;
-  }
-  @media (max-width: 767px) {
-    .hall-caption {
-      padding-top: 13vh;
-    }
-    .hall-caption .text-title {
-      font-size: 34px;
+  @keyframes rise-failsafe {
+    to {
+      visibility: visible;
     }
   }
 
-  .hall-progress {
-    position: fixed;
-    inset-inline-end: calc(var(--gutter) - 6px);
-    top: 50%;
-    transform: translateY(-50%);
-    display: grid;
-    gap: 10px;
-    z-index: 20;
-  }
-  .hall-progress a {
-    display: block;
-    width: 22px;
-    height: 10px;
-    padding: 4px 8px;
-    box-sizing: content-box;
-  }
-  .hall-progress a::before {
-    content: "";
-    display: block;
-    width: 100%;
-    height: 1px;
-    background: color-mix(in oklab, var(--bone-50) 30%, transparent);
-    transition:
-      background-color var(--dur-base) var(--ease-out),
-      transform var(--dur-base) var(--ease-out);
-    transform-origin: right center;
-  }
-  .hall-progress a[aria-current="true"]::before {
-    background: var(--gilt-400);
-    transform: scaleX(1.6);
+  .nav-mark {
+    font-size: 20px;
+    font-weight: 600;
+    font-variation-settings: "wdth" 80;
+    letter-spacing: -0.01em;
   }
 
-  /* Work cards (grid) */
-  .work-card {
-    display: block;
-    position: relative;
-    perspective: 1200px;
-  }
-  .work-card-frame {
-    position: relative;
-    transform-style: preserve-3d;
-    transition: transform var(--dur-slow) var(--ease-out);
-    will-change: transform;
-    box-shadow:
-      0 30px 60px -30px rgba(0, 0, 0, 0.8),
-      0 2px 0 0 rgba(255, 255, 255, 0.04) inset;
-    background: var(--ink-800);
-  }
-  .work-card:hover .work-card-frame {
-    transition-duration: var(--dur-fast);
-  }
-  .work-card-sheen {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.12) 50%, transparent 70%);
-    opacity: 0;
-    transition: opacity var(--dur-base) var(--ease-out);
-    mix-blend-mode: screen;
-  }
-  .work-card:hover .work-card-sheen {
-    opacity: 1;
-  }
-
-  /* Reveal-on-scroll primitives. Hidden only once JS is ready. */
-  .js-ready .reveal {
-    opacity: 0;
-  }
-  .js-ready .reveal.is-in {
-    opacity: 1;
-  }
-  .status-pill {
-    display: inline-flex;
+  .hero-hint {
+    display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-muted);
+    margin-top: 40px;
   }
-  .status-pill::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--gilt-400);
+  .journey.is-static .stage {
+    display: none;
   }
-  .status-pill[data-status="sold"]::before {
-    background: var(--ash-500);
+  .journey.is-static .rooms {
+    margin-top: 0;
+  }
+  .journey.is-static .room-static {
+    max-width: 560px;
+  }
+  .rail {
+    color: var(--ink);
+  }
+  .cursor-tag {
+    background: var(--tag-bg, var(--ink));
+    color: var(--tag-fg, var(--plaster));
   }
 
-  .noise::before {
-    content: "";
+  /* ---------- page sections ---------- */
+  .section {
+    padding-block: clamp(72px, 9vw, 144px);
+  }
+  .section-tint {
+    background: var(--plaster-2);
+  }
+  .section-head {
+    display: grid;
+    gap: 16px 40px;
+    align-items: end;
+    margin-bottom: clamp(40px, 5vw, 72px);
+  }
+  @media (min-width: 768px) {
+    .section-head {
+      grid-template-columns: 1fr auto;
+    }
+  }
+  .page {
+    padding-top: calc(var(--nav-h) + clamp(32px, 5vw, 72px));
+    padding-bottom: clamp(72px, 9vw, 144px);
+  }
+
+  .steps {
+    display: grid;
+    gap: 40px;
+  }
+  @media (min-width: 768px) {
+    .steps {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .steps li {
+    padding-top: 20px;
+    border-top: 1px solid var(--ink);
+  }
+  .steps-n {
+    display: block;
+    font-size: clamp(56px, 6vw, 96px);
+    line-height: 0.9;
+  }
+
+  .pricelist li {
+    border-top: 1px solid var(--hairline);
+  }
+  .pricelist li:last-child {
+    border-bottom: 1px solid var(--hairline);
+  }
+  .pricelist-row {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(88px, 0.6fr);
+    align-items: center;
+    gap: 16px;
+    min-height: 64px;
+    padding-block: 12px;
+    transition: background-color var(--dur-fast) var(--ease);
+  }
+  .pricelist-row:hover {
+    background: color-mix(in oklab, var(--ink) 4%, transparent);
+  }
+  .pricelist-title {
+    font-weight: 500;
+  }
+  @media (max-width: 767px) {
+    .pricelist-row {
+      grid-template-columns: 1fr auto;
+      gap: 4px 16px;
+    }
+    .pricelist-row .dabs {
+      display: none;
+    }
+  }
+
+  /* ---------- work page ---------- */
+  .work-top {
+    display: grid;
+    gap: 24px;
+    padding-top: var(--nav-h);
+    padding-bottom: 40px;
+  }
+  .turntable,
+  .turntable-static {
+    position: relative;
+    height: 54svh;
+    min-height: 340px;
+  }
+  .turntable-static {
+    display: grid;
+    place-items: center;
+    height: auto;
+    padding-block: 32px;
+  }
+  .turntable-static .framed {
+    max-width: min(100%, 620px);
+  }
+  .turntable-hint {
     position: absolute;
-    inset: 0;
+    inset-inline: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--muted);
     pointer-events: none;
-    opacity: 0.05;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  @media (min-width: 1024px) {
+    .work-top {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: center;
+      gap: 40px;
+      min-height: 100svh;
+      padding-bottom: 0;
+    }
+    .turntable {
+      height: calc(100svh - var(--nav-h));
+    }
+  }
+
+  .wallview-sofa {
+    height: auto;
+  }
+
+  .doors {
+    display: grid;
+  }
+  @media (min-width: 768px) {
+    .doors {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .door {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: clamp(220px, 34vw, 420px);
+    padding: clamp(24px, 4.4vw, 64px);
+    background: var(--wall);
+    color: var(--fg);
+    transition: padding-bottom var(--dur-base) var(--ease);
+  }
+  .door-label {
+    margin-bottom: 12px;
+    color: color-mix(in oklab, var(--fg) 74%, var(--wall));
+  }
+  .door .display {
+    transition: transform var(--dur-base) var(--ease);
+  }
+  .door:hover .display {
+    transform: translateX(8px);
+  }
+
+  /* ---------- selection ---------- */
+  .selection-row {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 20px;
+    padding-block: 20px;
+    border-top: 1px solid var(--hairline);
+  }
+  .selection-thumb .framed {
+    padding: 2px;
+    border-width: 4px;
+  }
+  @media (max-width: 599px) {
+    .selection-row {
+      grid-template-columns: 72px minmax(0, 1fr) auto;
+      gap: 8px 16px;
+    }
+    .selection-row > button {
+      grid-column: 2 / -1;
+      justify-self: start;
+    }
+  }
+  .selection-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-top: 24px;
+    border-top: 1px solid var(--ink);
+  }
+  .panel {
+    padding: clamp(20px, 2.6vw, 32px);
+    border-radius: 16px;
+    background: var(--plaster-2);
+  }
+  .message-preview {
+    margin-top: 12px;
+    padding: 16px;
+    border-radius: var(--radius);
+    background: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+
+  .footer {
+    padding-block: clamp(56px, 7vw, 96px) 32px;
+    background: var(--ink);
+    color: var(--plaster);
+    --fg: var(--plaster);
+    --wall: var(--ink);
+    --muted: color-mix(in oklab, var(--plaster) 66%, var(--ink));
   }
 }
 
@@ -381,8 +838,5 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-  .js-ready .reveal {
-    opacity: 1;
   }
 }

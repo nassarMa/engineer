@@ -5,13 +5,13 @@
 export const artist = {
   name: "M.A.",
   studio: "Atelier M.A.",
-  tagline: "Original paintings. One of each.",
+  tagline: "Six original paintings, sold once each",
   /** Used for metadata and the social preview. */
   description:
-    "Six original acrylic paintings on canvas by M.A., shown in a walk-through gallery. Each work is unique and signed.",
+    "Six original acrylic paintings on canvas by M.A. Each is the only one of its kind, signed, and sold directly by the painter.",
   about: [
-    "M.A. paints in acrylic on stretched canvas: thick, worked surfaces, a flat colour field behind the subject, and skies that are built up with a dry brush.",
-    "The works here are the originals, not prints. Each is one of a kind, signed, and comes unframed on its stretcher bars, ready to hang.",
+    "M.A. paints in acrylic on stretched canvas. The surfaces are thick and worked: a flat field of colour first, then the subject built up over it with a dry brush, a sponge or the edge of a knife.",
+    "Nothing here is a print. Each canvas exists once, is signed by hand, and leaves the studio on its stretcher bars, ready to hang.",
   ],
 
   currency: "ILS",
@@ -27,9 +27,10 @@ export const artist = {
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "",
   instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL ?? "",
 
-  delivery: {
-    local: "Hand delivery in Israel, or collection from the studio.",
-    abroad: "Worldwide shipping on request, quoted per work.",
-    payment: "Bank transfer or cash on delivery. A work is reserved for you once we have spoken.",
-  },
+  /** The three steps of buying, in order. */
+  buying: [
+    { title: "Choose", text: "Add the paintings you want to your selection. Each can be chosen once, because each exists once." },
+    { title: "Send", text: "One WhatsApp message carries your list and your details to the painter. No payment is taken on this site." },
+    { title: "Receive", text: "Hand delivery in Israel or collection from the studio. Shipping abroad is quoted per painting." },
+  ],
 } as const;
