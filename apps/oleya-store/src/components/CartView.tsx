@@ -25,6 +25,9 @@ export function CartView({ locale }: { locale: Locale }) {
   const [sent, setSent] = useState(false);
   const [copied, setCopied] = useState(false);
   const [ref, setRef] = useState(() => makeRef(Date.now(), Math.random()));
+  // Ordering on the site is the default; WhatsApp is the second way.
+  const [method, setMethod] = useState<"site" | "whatsapp">("site");
+  const [placed, setPlaced] = useState<{ ref: string; message: string } | null>(null);
 
   const errors = validateOrder(cart, CATALOG, customer);
   const message = useMemo(() => buildOrderMessage(cart, CATALOG, customer, locale, ref), [cart, customer, locale, ref]);
@@ -32,6 +35,20 @@ export function CartView({ locale }: { locale: Locale }) {
   const set = <K extends keyof Customer>(k: K, v: Customer[K]) => setCustomer((c) => ({ ...c, [k]: v }));
 
   if (!ready) return <div className="cart-page" aria-busy="true" />;
+
+  if (placed) {
+    return (
+      <div className="cart-page placed" role="status">
+        <h1 className="page-title">{t("placedTitle", locale)}</h1>
+        <p className="placed-ref"><span>{t("orderRef", locale)}</span> <strong dir="ltr">{placed.ref}</strong></p>
+        <p>{t("placedText", locale)}</p>
+        <p className="muted">{t("placedDemo", locale)}</p>
+        <h2 className="section-title small">{t("orderSummary", locale)}</h2>
+        <pre className="message" dir="auto">{placed.message}</pre>
+        <AppLink className="btn btn-primary" href={`/${locale}#shop`} onClick={() => setPlaced(null)}>{t("backToShop", locale)}</AppLink>
+      </div>
+    );
+  }
 
   if (cart.lines.length === 0 && !undo) {
     return (
@@ -110,7 +127,21 @@ export function CartView({ locale }: { locale: Locale }) {
 
         <section className="checkout" aria-labelledby="details-title">
           <h2 id="details-title" className="section-title small">{t("yourDetails", locale)}</h2>
-          <form onSubmit={(e) => e.preventDefault()} noValidate>
+          <form
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (method !== "site") return;
+              setTouched(true);
+              if (errors.length) return;
+              // The demo has no order inbox yet: the order is shown back, not sent.
+              setPlaced({ ref, message });
+              dispatch({ type: "clear" });
+              setTouched(false);
+              setRef(makeRef(Date.now(), Math.random()));
+              window.scrollTo({ top: 0, behavior: "instant" });
+            }}
+          >
             <label className="field">
               <span>{t("name", locale)}</span>
               <input value={customer.name} maxLength={80} autoComplete="name" onChange={(e) => set("name", e.target.value)} />
@@ -143,6 +174,25 @@ export function CartView({ locale }: { locale: Locale }) {
               <p className="form-error" role="alert">{t("fixFirst", locale)} {errors.map((e) => t(e, locale)).join(", ")}</p>
             )}
 
+            <fieldset className="field delivery">
+              <legend>{t("orderMethod", locale)}</legend>
+              {(["site", "whatsapp"] as const).map((m) => (
+                <label key={m} className="chip" data-selected={method === m}>
+                  <input type="radio" name="method" checked={method === m} onChange={() => { setMethod(m); setSent(false); }} />
+                  <span>{t(m === "site" ? "methodSite" : "methodWhatsApp", locale)}</span>
+                </label>
+              ))}
+            </fieldset>
+
+            {method === "site" ? (
+              <>
+                <p className="muted">{t("siteHint", locale)}</p>
+                <button type="submit" className="btn btn-primary btn-wide" aria-disabled={errors.length > 0}>
+                  {t("placeOrder", locale)}
+                </button>
+              </>
+            ) : (
+            <>
             <p className="muted">{href ? t("whatsAppHint", locale) : t("noNumber", locale)}</p>
             {href ? (
               <a
@@ -174,6 +224,8 @@ export function CartView({ locale }: { locale: Locale }) {
                   <button type="button" className="link-btn" onClick={() => { dispatch({ type: "clear" }); setSent(false); setRef(makeRef(Date.now(), Math.random())); }}>{t("clearCart", locale)}</button>
                 </div>
               </div>
+            )}
+            </>
             )}
           </form>
         </section>

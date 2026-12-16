@@ -301,6 +301,11 @@ html:not(.motion) .when-live, .motion .when-still { display: none; }
 .sent-title { margin: 0; font-weight: 600; }
 .message { margin: 0; white-space: pre-wrap; background: var(--blush-soft); border-radius: 10px; padding: 14px; font: inherit; font-size: 14px; line-height: 1.55; max-height: 320px; overflow: auto; }
 .sent-actions { display: flex; align-items: center; gap: 18px; }
+.placed { display: grid; gap: 14px; max-width: 640px; }
+.placed > * { margin: 0; }
+.placed-ref { display: flex; align-items: baseline; gap: 10px; font-size: 18px; }
+.placed-ref strong { font-family: var(--latin-display); font-size: 26px; letter-spacing: .04em; }
+.placed .btn { justify-self: start; }
 
 /* ── Wider screens ────────────────────────────────────────────────────────── */
 @media (min-width: 720px) {

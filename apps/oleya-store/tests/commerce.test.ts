@@ -5,6 +5,7 @@ import { COLOR_IDS, METER_LAYERS, PRINT_END, PRINT_FRAMES, PRINT_START, easeStep
 import { isArabicText, parseHandoff } from "@/lib/handoff";
 import { MAX_QTY, cleanText, lineKey, makeReducer, sanitize, validateLine } from "@/lib/cart";
 import { formatMoney } from "@/lib/money";
+import { ALL_TEXT } from "@/lib/i18n";
 import { buildOrderMessage, cartItemsTotal, makeRef, validateOrder, whatsappLink, type Customer } from "@/lib/order";
 import { fromPrice, lineUnitPrice } from "@/lib/pricing";
 
@@ -213,5 +214,11 @@ describe("home to product hand-off", () => {
     expect(isArabicText("سلمى")).toBe(true);
     expect(isArabicText("נועה")).toBe(false);
     expect(isArabicText("Lina")).toBe(false);
+  });
+});
+
+describe("site copy", () => {
+  it("names no region: the studio is not described as printing in the Galilee", () => {
+    expect(ALL_TEXT.filter((s) => /גליל|الجليل/.test(s))).toEqual([]);
   });
 });
