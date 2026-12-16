@@ -10,6 +10,7 @@ import { lineUnitPrice, type Choice } from "@/lib/pricing";
 import { useCart } from "./CartProvider";
 import { ProductImage } from "./ProductImage";
 import { COLOR_IDS, isColorId, renderSrc } from "@/lib/media";
+import { takeHandoff } from "@/lib/handoff";
 
 export function ProductDetail({ product, locale }: { product: Product; locale: Locale }) {
   const { dispatch } = useCart();
@@ -28,6 +29,21 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
   const colorId = choices.find((c) => c.groupId === "color")?.optionId;
   const color = isColorId(colorId) ? colorId : "white";
   const unit = lineUnitPrice(product, choices);
+
+  // A colour picked on a card, or a name typed in the name studio, carries over once.
+  // sessionStorage is read after the first paint, so the prerendered page and the browser agree.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const h = takeHandoff(product.slug);
+      if (!h) return;
+      if (h.color && product.optionGroups.some((g) => g.id === "color")) {
+        const c = h.color;
+        setChoices((cs) => cs.map((x) => (x.groupId === "color" ? { groupId: "color", optionId: c } : x)));
+      }
+      if (h.text && product.personal) setName(h.text);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [product]);
 
   // Warm the other colours once the page is idle, so switching swaps the picture at once.
   useEffect(() => {
@@ -113,6 +129,7 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
             }}
           >
             {added ? t("added", locale) : t("addToCart", locale)}
+            <span className="buy-price" aria-hidden> · {formatMoney(unit * qty, locale)}</span>
           </button>
         </div>
         {added && (

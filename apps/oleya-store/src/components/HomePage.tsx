@@ -1,15 +1,8 @@
-import { AppLink } from "./AppLink";
-import { productBySlug } from "@/lib/catalog";
 import { t, type Key, type Locale } from "@/lib/i18n";
 import { Catalog } from "./Catalog";
+import { FilamentBand } from "./FilamentBand";
+import { NameStudio } from "./NameStudio";
 import { PrintHero } from "./PrintHero";
-import { ProductImage } from "./ProductImage";
-
-const NAME_PIECES = [
-  { slug: "calligraphy-keychain", color: "sand" },
-  { slug: "door-frame-name", color: "white" },
-  { slug: "name-keychain", color: "black" },
-] as const;
 
 const MAKING: [Key, Key][] = [["make1Title", "make1"], ["make2Title", "make2"], ["make3Title", "make3"], ["make4Title", "make4"]];
 
@@ -17,34 +10,13 @@ export function HomePage({ locale }: { locale: Locale }) {
   return (
     <>
       <PrintHero locale={locale} />
-      <div className="hero-fade" aria-hidden />
+      <FilamentBand locale={locale} />
 
       <div className="wrap">
         <Catalog locale={locale} />
       </div>
 
-      <section className="names" aria-labelledby="names-title">
-        <div className="wrap names-inner">
-          <div className="names-copy">
-            <p className="kicker">{t("namesKicker", locale)}</p>
-            <h2 id="names-title" className="section-title">{t("namesTitle", locale)}</h2>
-            <p className="names-text">{t("namesText", locale)}</p>
-          </div>
-          <ul className="names-pieces">
-            {NAME_PIECES.map(({ slug, color }) => {
-              const p = productBySlug(slug)!;
-              return (
-                <li key={slug}>
-                  <AppLink href={`/${locale}/p/${slug}`} className="names-piece">
-                    <ProductImage slug={slug} color={color} alt={p.name[locale]} />
-                    <span>{p.name[locale]}</span>
-                  </AppLink>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
+      <NameStudio locale={locale} />
 
       <div className="wrap">
         <section className="making" aria-labelledby="making-title">

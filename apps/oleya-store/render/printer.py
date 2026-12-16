@@ -12,7 +12,8 @@ import lib
 import products
 from lib import PLA, box, cyl, mat_plain, profile_solid, rounded_rect, torus
 
-N = 120  # frames 0..N-1
+N = 240  # frames 0..N-1 (v3: twice the frames of v1)
+U = 119  # the timeline below is written in v1 units 0..119; frame f maps to u = f*U/(N-1)
 PRINT_START, PRINT_END = 14, 92
 
 out_dir, first, last = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
@@ -182,8 +183,10 @@ def set_frame(f):
     cut.location.z = layer if f >= PRINT_START else BED_TOP - 0.01
     # nozzle path over the part: a smooth sweep across the footprint
     if printing:
-        hx = 0.5 * TW * math.sin(f * 1.7)
-        by = 0.5 * TD * math.cos(f * 1.13)
+        # both start at 0, so the head and bed leave the rest position without a jump
+        u = f - PRINT_START
+        hx = 0.5 * TW * math.sin(u * 0.9)
+        by = 0.5 * TD * math.sin(u * 0.6)
         gz = layer
     elif f < PRINT_START:
         t = smooth(f / PRINT_START)
@@ -192,8 +195,9 @@ def set_frame(f):
         gz = BED_TOP + lerp(0.06, 0.0, t)
     else:
         t = smooth((f - PRINT_END) / 14)
-        hx = lerp(0.5 * TW * math.sin(PRINT_END * 1.7), 0.14, t)
-        by = lerp(0.0, -0.07, smooth((f - PRINT_END - 4) / 18))
+        u = PRINT_END - PRINT_START
+        hx = lerp(0.5 * TW * math.sin(u * 0.9), 0.14, t)
+        by = lerp(0.5 * TD * math.sin(u * 0.6), -0.07, smooth((f - PRINT_END) / 18))
         gz = BED_TOP + TOWER_H + 0.004 + 0.06 * t
     # the gantry carries the head; the tip sits on the layer
     gantry.location = (0, 0, gz - NOZZLE_DROP - 0.0)
@@ -212,7 +216,7 @@ def set_frame(f):
 
 os.makedirs(out_dir, exist_ok=True)
 for f in range(first, last + 1):
-    set_frame(f)
+    set_frame(f * U / (N - 1))
     bpy.context.view_layer.update()
     lib.render(os.path.join(out_dir, f"f{f:03d}.png"))
     print("frame", f, flush=True)

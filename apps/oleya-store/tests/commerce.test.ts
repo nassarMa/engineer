@@ -1,7 +1,8 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CATALOG, COLOR_GROUP, PRODUCTS, defaultChoices } from "@/lib/catalog";
-import { COLOR_IDS, PRINT_END, PRINT_FRAMES, PRINT_START, loadOrder, printPercent } from "@/lib/media";
+import { COLOR_IDS, METER_LAYERS, PRINT_END, PRINT_FRAMES, PRINT_START, easeStep, litLayers, loadOrder, printPercent } from "@/lib/media";
+import { isArabicText, parseHandoff } from "@/lib/handoff";
 import { MAX_QTY, cleanText, lineKey, makeReducer, sanitize, validateLine } from "@/lib/cart";
 import { formatMoney } from "@/lib/money";
 import { buildOrderMessage, cartItemsTotal, makeRef, validateOrder, whatsappLink, type Customer } from "@/lib/order";
@@ -164,6 +165,26 @@ describe("print hero frames", () => {
     expect(printPercent(PRINT_FRAMES - 1)).toBe(100);
   });
 
+  it("lights the meter's layers in step with the print", () => {
+    expect(litLayers(0)).toBe(0);
+    expect(litLayers(4)).toBe(0);
+    expect(litLayers(5)).toBe(1);
+    expect(litLayers(50)).toBe(METER_LAYERS / 2);
+    expect(litLayers(100)).toBe(METER_LAYERS);
+    expect(litLayers(140)).toBe(METER_LAYERS);
+  });
+
+  it("eases toward the scroll position without overshooting", () => {
+    expect(easeStep(0)).toBe(0);
+    expect(easeStep(-5)).toBe(0);
+    expect(easeStep(16)).toBeGreaterThan(0.1);
+    expect(easeStep(16)).toBeLessThan(0.2);
+    expect(easeStep(10_000)).toBeLessThanOrEqual(1);
+    // Two short steps cover the same distance as one long one, so the motion does not depend on the frame rate.
+    const two = 1 - (1 - easeStep(8)) * (1 - easeStep(8));
+    expect(two).toBeCloseTo(easeStep(16), 10);
+  });
+
   it("has a render for every product in every catalog colour", () => {
     const ids = COLOR_GROUP.options.map((o) => o.id);
     expect(ids).toEqual(COLOR_IDS);
@@ -171,5 +192,26 @@ describe("print hero frames", () => {
     const missing = PRODUCTS.flatMap((p) => COLOR_IDS.map((c) => `${p.slug}-${c}.webp`)).filter((f) => !files.has(f));
     expect(missing).toEqual([]);
     expect(readdirSync("public/print").filter((f) => f.endsWith(".webp"))).toHaveLength(PRINT_FRAMES);
+  });
+});
+
+describe("home to product hand-off", () => {
+  it("keeps a valid colour and name for the same product only", () => {
+    const raw = JSON.stringify({ slug: "name-keychain", color: "black", text: "Lina" });
+    expect(parseHandoff(raw, "name-keychain")).toEqual({ slug: "name-keychain", color: "black", text: "Lina" });
+    expect(parseHandoff(raw, "book-tower")).toBeNull();
+  });
+
+  it("drops what it cannot trust", () => {
+    expect(parseHandoff(null, "x")).toBeNull();
+    expect(parseHandoff("{not json", "x")).toBeNull();
+    expect(parseHandoff(JSON.stringify({ slug: "x", color: "pink", text: "   " }), "x")).toEqual({ slug: "x" });
+    expect(parseHandoff(JSON.stringify({ slug: "x", text: "a".repeat(100) }), "x")?.text).toHaveLength(40);
+  });
+
+  it("tells Arabic names from Hebrew and Latin ones", () => {
+    expect(isArabicText("سلمى")).toBe(true);
+    expect(isArabicText("נועה")).toBe(false);
+    expect(isArabicText("Lina")).toBe(false);
   });
 });

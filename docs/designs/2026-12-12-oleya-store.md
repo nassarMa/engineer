@@ -130,6 +130,61 @@ of it is off under `prefers-reduced-motion`.
 800 x 1000. The hero's first frame and the finished-print poster load first;
 product pictures are lazy.
 
+## Version 3: smooth, mobile-first, more its own (2026-12-16)
+
+The owner asked for a smoother 3D hero ("it just moves slowly"), colours and a
+design that feel more special, a site built for phones first, and Arabic still
+the default.
+
+**Why the hero felt slow.** 120 frames over 420svh meant about 30 px of scroll
+per frame on a phone, rounded to whole frames, so the picture stepped; frames
+loaded coarse-to-fine and the nearest loaded frame stood in; and the nozzle in
+the render jumped every frame (`sin(f * 1.7)`).
+
+**Fix.** 240 frames (`render/printer.py`, same camera, timeline kept in the old
+units so nothing else moved; nozzle path slowed to `sin(f * 0.9)`), a shorter
+section (300svh on phones, 340svh on wide screens), and a requestAnimationFrame
+loop instead of a scrubbed tween: scroll sets a target frame, the shown
+position eases toward it with a 110 ms time constant that does not depend on
+the frame rate (`easeStep`), and the canvas cross-fades the two nearest frames,
+so motion between frames is continuous. Text beats stay on a GSAP timeline
+with `scrub: true`, tied straight to the scroll. `ignoreMobileResize` stops
+the address bar from restarting the scroll maths. The header turns night over
+the hero (`data-over-hero`) so the two read as one stage.
+
+**Look** (`frontend-design`: spend boldness in one place, no AI-default traits).
+The boldness is the print stage: a warm night (`#1D1816`), the render inside an
+arch (the arch shelf, the round O of the logo), a meter of twenty layer ticks
+that light from the bottom up in the one glow colour (`#F0A77A`, used nowhere
+else), and the headline rising line by line once on load. The arch then
+recurs quietly: card pictures and cart thumbnails are arch-topped. Arabic
+display type moves from Noto Naskh to El Messiri, which has more character at
+large sizes. Eyebrow labels and step numbers over headings are gone.
+
+**New sections.** A filament band after the hero shows the four colours as
+textured strands on the night stage, easing the dark hero into the page. The
+names band became a name studio: type a name, pick a colour, and a drawn
+keychain updates live (Aref Ruqaa calligraphy for Arabic letters, a framed
+name for Hebrew and Latin). It says it is an approximate preview, and the name
+and colour carry over to the product page once (`src/lib/handoff.ts`,
+sessionStorage).
+
+**Phones first.** The stylesheet is written for phones, with min-width
+queries for wider screens. Room filters are one scrollable row of chips;
+colour dots on cards are buttons that swap the picture (no hover needed) and
+carry the colour to the product page; every fifth card in the full list is a
+wide feature card, which keeps whole rows in both the 2- and 3-column grids;
+the making steps are cards you swipe; on a product page the add-to-cart row
+stays at the bottom of the screen with the price in the button. Tap targets
+are 44 px or more.
+
+**Motion budget.** Still one scroll scene. Small motion: the headline entrance,
+card rise on entry, a 0.45 s fade when a colour swaps, the meter ticks. All of
+it is off under `prefers-reduced-motion`.
+
+**Not checked.** No browser was available in this session, so the layout was
+checked by build, types, lint and tests only, not by eye.
+
 ## Open questions
 - WhatsApp only for now, or card payment from day one (needs a business number)?
 - Hebrew and Arabic both, Hebrew first?

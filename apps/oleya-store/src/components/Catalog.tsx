@@ -5,6 +5,9 @@ import { PRODUCTS, ROOMS, type Room } from "@/lib/catalog";
 import { t, type Locale } from "@/lib/i18n";
 import { ProductCard } from "./ProductCard";
 
+// In the full list every fifth piece (0, 5, 10) is a wide feature card, which
+// keeps whole rows in both the two-column phone grid and the three-column one.
+
 export function Catalog({ locale }: { locale: Locale }) {
   const [room, setRoom] = useState<Room | "all">("all");
   const grid = useRef<HTMLDivElement>(null);
@@ -40,10 +43,7 @@ export function Catalog({ locale }: { locale: Locale }) {
   return (
     <section className="catalog" id="shop" aria-labelledby="shop-title">
       <div className="catalog-head">
-        <div>
-          <p className="kicker">{t("collectionKicker", locale)}</p>
-          <h2 id="shop-title" className="section-title">{t("collectionTitle", locale)}</h2>
-        </div>
+        <h2 id="shop-title" className="section-title">{t("collectionTitle", locale)}</h2>
         <div className="room-tabs" role="group" aria-label={t("rooms", locale)}>
           {[{ id: "all" as const, name: { he: t("all", "he"), ar: t("all", "ar") } }, ...ROOMS].map((r) => (
             <button
@@ -59,7 +59,9 @@ export function Catalog({ locale }: { locale: Locale }) {
         </div>
       </div>
       <div className="grid" ref={grid}>
-        {shown.map((p) => <ProductCard key={p.id} product={p} locale={locale} />)}
+        {shown.map((p, i) => (
+          <ProductCard key={p.id} product={p} locale={locale} feature={room === "all" && i % 5 === 0} />
+        ))}
       </div>
     </section>
   );

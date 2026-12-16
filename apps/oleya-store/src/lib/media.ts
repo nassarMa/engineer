@@ -44,15 +44,10 @@ export function cardColor(product: Product): ColorId {
   return CARD_COLOR[product.slug] ?? "white";
 }
 
-/** The colour shown when a card is hovered: a calm contrast to the card colour. */
-export function hoverColor(color: ColorId): ColorId {
-  return color === "white" ? "sand" : "white";
-}
-
-export const PRINT_FRAMES = 120;
+export const PRINT_FRAMES = 240;
 /** Frames where the nozzle is laying down layers (the rest is the approach and the reveal). */
-export const PRINT_START = 14;
-export const PRINT_END = 92;
+export const PRINT_START = 28;
+export const PRINT_END = 185;
 
 export function printFrameSrc(i: number): string {
   return asset(`print/f${String(i).padStart(3, "0")}.webp`);
@@ -64,15 +59,29 @@ export function printPercent(frame: number): number {
   return Math.round(Math.min(1, Math.max(0, p)) * 100);
 }
 
-/** Load order for the print frames: a coarse pass across the whole print first, then fill in, so early scrubbing already moves. */
+/** Load order for the print frames: the first and last frame, a coarse pass across the whole print, then fill in, so early scrubbing already moves. */
 export function loadOrder(frames = PRINT_FRAMES): number[] {
   const order: number[] = [];
   const seen = new Set<number>();
   const take = (i: number) => { if (!seen.has(i)) { seen.add(i); order.push(i); } };
   take(0);
   take(frames - 1);
-  for (const step of [16, 8, 4, 2, 1]) {
+  for (const step of [32, 16, 8, 4, 2, 1]) {
     for (let i = 0; i < frames; i += step) take(i);
   }
   return order;
+}
+
+/** Number of "layer" ticks on the hero's print meter. */
+export const METER_LAYERS = 20;
+
+/** How many of the meter's layer ticks are lit at a print percentage. */
+export function litLayers(pct: number, layers = METER_LAYERS): number {
+  return Math.min(layers, Math.max(0, Math.floor((pct / 100) * layers + 1e-9)));
+}
+
+/** Smoothing for the hero: the share of the remaining distance to cover after dt ms, with a time constant of tau ms. */
+export function easeStep(dt: number, tau = 110): number {
+  if (!(dt > 0)) return 0;
+  return 1 - Math.exp(-dt / tau);
 }
